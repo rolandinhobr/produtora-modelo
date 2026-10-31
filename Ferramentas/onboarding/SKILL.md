@@ -20,6 +20,31 @@ Em poucas linhas, nas suas palavras (leia o `<raiz>/CLAUDE.md` antes):
 Se `<raiz>/.ferramentas/.onboarding` já existir, avise que esta máquina já passou pelo onboarding e pergunte se
 quer refazer.
 
+## 1b. Quem é você e o que você tem
+
+Só no repositório-modelo. Uma pergunta por vez, depois das boas-vindas e antes de escolher o endereço.
+
+1. **Nome.** Pergunte em texto, no chat: "Como você quer ser chamado nos documentos?" e espere. Nos documentos, o
+   autor original aparece como "o dono". Troque em todos os `.md` de `<raiz>` (menos `Ferramentas/*/README` de código):
+   "o dono" → "o <Nome>", "do dono" → "do <Nome>", "ao dono" → "ao <Nome>", "pelo dono" → "pelo <Nome>", "no dono" →
+   "no <Nome>"; mostre quantos arquivos mudaram. Grave o nome em `.ferramentas/perfil.md`.
+2. **Infraestrutura**, com o AskUserQuestion (uma pergunta por vez), gravando as respostas em `.ferramentas/perfil.md`:
+   - **"Você tem um NAS?"** Sim: pergunte o endereço, o nome do compartilhamento e a conta do Drive que recebe a cópia,
+     e troque `<IP-DO-NAS>` e `<SEU-EMAIL-DO-DRIVE>` em `Ferramentas/nas/` e `Gestão de Arquivos/CLAUDE.md`. Não: diga
+     que o capítulo de NAS não vale; em `Gestão de Arquivos/CLAUDE.md`, escreva no topo de "Opções" a opção
+     "Disco local" (mídia numa pasta `MÍDIA/` fora do Git, com a mesma árvore de `Projetos/`), e pergunte onde ela fica.
+   - **"Você tem um PC com placa NVIDIA para dividir o render?"** Sim: explique que a Ponte (Mac ↔ PC) é um
+     módulo à parte, que não vem no Git, e que as receitas de `Ferramentas/gpu/GPU.md` valem para os dois lados. Não:
+     tudo roda no Mac e as receitas de GPU do PC são ignoradas.
+   - **"Onde você compra ou tem licença de música e efeitos?"** (Epidemic Sound, Artlist, Trilhoteca, outra, nenhuma),
+     e em quais canais cada uma vale. Preencha o parágrafo "Música e efeitos" do `CLAUDE.md` da raiz e a linha de licença
+     em `Ilha de Áudio/CLAUDE.md`.
+   - **"Você publica em Instagram e YouTube por esta produtora?"** Sim: `Gestão de Redes/` vale, mas o painel de
+     postagens não vem no modelo (peça-o ao autor). Não: a área fica sem uso até você precisar.
+3. **Receber novidades do modelo.** Leia a URL em `<raiz>/.modelo-url` e rode
+   `Ferramentas/atualizar-modelo/atualizar_modelo.py conectar "<URL>"` e depois `... fechar`. Se falhar por permissão,
+   diga que é preciso ser colaborador do repositório-modelo e siga: o onboarding não depende disso.
+
 ## 2. Onde a produtora mora
 
 Pergunte com o AskUserQuestion: **"Instalo a produtora aqui mesmo ou em outro endereço?"**, mostrando o caminho

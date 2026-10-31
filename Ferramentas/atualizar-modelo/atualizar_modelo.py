@@ -65,6 +65,7 @@ if __name__ == "__main__":
     elif c == ["adotar"] and len(sys.argv) > 2:
         git("checkout", RAMO, "--", *sys.argv[2:]); print("adotado:", *sys.argv[2:])
     elif c == ["fechar"]:
+        git("fetch", REMOTO)
         VERSAO.write_text(f"modelo: {novo()}\n"); print("versão gravada")
     else:
         sys.exit(__doc__)

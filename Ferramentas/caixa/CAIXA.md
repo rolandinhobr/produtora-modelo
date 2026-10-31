@@ -1,0 +1,22 @@
+# Caixa de ferramentas · Edição e Animação
+
+Padrões preferidos, não obrigações. Vale a regra do documento-mãe: **a ferramenta vem depois da decisão**. Primeiro
+se decide o que a peça pede; só então se escolhe com o que fazer.
+
+`instalar.sh` prepara a caixa numa máquina nova (Mac com chip Apple), motor de render incluído. O que é Python e Node fica dentro da pasta
+(`.ferramentas/` e `revisar/editor/stage/node_modules`); FFmpeg e Node são programas do sistema, instalados pelo
+Homebrew, e o Chrome é o do sistema. `verificar.sh` só confere. `py` roda um script com o Python da pasta.
+
+| Ferramenta | Para quê | Como usar aqui |
+|---|---|---|
+| **FFmpeg** | Cortar, mixar, medir, renderizar | Direto. Render, encode e conversão em lote passam antes pela Ponte (`pc onde`, o global do Mac), quando configurada, e seguem `Ferramentas/gpu/GPU.md` (decode e encode pela GPU com `gpu decode` e `gpu encode`). Para medir: `blackdetect` (quadro preto), detecção de cena, `cropdetect` (borda preta), `astats`/`silencedetect` (energia em volta do corte). |
+| **Transcrição com tempo de cada palavra** | Base para cortar e revisar fala (palavra cortada, repetição, falso começo) | `Ferramentas/caixa/py Ferramentas/caixa/transcrever.py <vídeo ou áudio> --saida <pasta>`. Usa a Ponte quando configurada; senão, o Whisper da pasta. O tempo de cada palavra erra por dezenas a centenas de ms: confira a energia do áudio antes de cortar em cima dela. |
+| **Cortes de fala** | Ponto exato de entrada e saída de cada trecho de fala (sem palavra comida, sem respiração, hesitação ou sobra na ponta) e QA das emendas por critérios combinados | `Ferramentas/caixa/py Ferramentas/caixa/cortes_fala/cortes_fala.py cortar\|qa\|ver` (LEIA-ME na pasta; dependências em `requisitos.txt`). O método e os números estão em `Ilha de Edição/cortes-de-fala.md`. |
+| **yt-dlp** | Baixar referência e material próprio do YouTube | Trecho de filme ou série é pelo Media Resolver da produtora (`Ferramentas/media-resolver`). Respeite direitos de uso. |
+| **Puppeteer** (Chrome sem janela) | Gravar em vídeo uma página: legenda, título, motion em HTML | Já é o motor de render do editor (`revisar/editor/stage`). Não tem estética própria: o visual vem do que se escreve. |
+| **HyperFrames** (só o motor) | Transformar em vídeo uma composição em HTML feita para a peça: motion, títulos, legendas animadas | `Ferramentas/caixa/hyperframes <comando>` (instalado, com o Chrome de render e a configuração, dentro de `.ferramentas/`). Livre quando a peça pede motion em HTML. A composição é escrita para a peça: blocos e componentes do catálogo (`add`, `catalog`), cenas-modelo e estilos de movimento prontos só entram quando o pedido, a ficha ou um template do próprio projeto pedirem. `lint`, `check`, `snapshot` e `preview` são verificação e podem ser usados à vontade. `publish` envia o projeto para um serviço de fora: só com pedido. O atalho nunca instala as skills de IA do HyperFrames, não manda telemetria e, depois do `init`, apaga o `CLAUDE.md` e o `AGENTS.md` que ele cria (mandam usar os fluxos e estilos prontos dele). |
+| **Motor de render** | Tirar o arquivo final de uma montagem decidida: cortes, faixas de áudio, enquadramento, cor por item, sobreposições, formato de entrega | `Ferramentas/motor-render/motor` (skill `/motor-render`, formato em `FORMATO.md`). Só executa a linha do tempo: look, LUT, curva, loudness, fades e transições vêm da peça; sem pedido, sai como veio. Converte o técnico pelo padrão mais fiel e para pedindo decisão quando a conversão muda a imagem (HDR→SDR, cadência não inteira, ampliação grande, desentrelaçar). No Mac compila sozinho (Xcode); no PC ainda não foi validado. |
+| **Render na GPU** | Rodar render, encode, conversão, detecção de cena e filtro pesado pela GPU, com a regra da casa | `Ferramentas/gpu/gpu` (skill `/gpu`, regra e receitas em `Ferramentas/gpu/GPU.md`): GPU sempre que possível, CPU só com a GPU ocupada ou perda notável medida. Decode `gpu decode`, encode `gpu encode`, textura de película `Ferramentas/gpu/textura_gpu_pc.sh` (no PC, pela Ponte) ou `gpu textura`. Processo novo na GPU passa pelo `gpu validar`. |
+| **Smart Reframe do DaVinci** | Corte vertical seguindo quem fala | Pelo conector do DaVinci Resolve. Um rastreador próprio (OpenCV) só vale se a demanda de vertical crescer. |
+
+Fora da caixa, para o que HTML não faz bem (animação orgânica, personagem): After Effects, Cavalry ou animação à mão, decididos pela peça.

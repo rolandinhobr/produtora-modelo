@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revisão</title>
+<style>
+  :root {
+    --bg: #0f0f11; --painel: #17171a; --painel2: #1f1f24; --borda: #2a2a31; --texto: #ececf1; --texto2: #9a9aa6;
+    --acento: #ff4d4d; --ok: #30d158; --aviso: #ffd60a; --sel: #2c3f6b;
+    --c1: #ff3b30; --c2: #ffd60a; --c3: #30d158; --c4: #64d2ff; --c5: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--texto);
+    font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif; overflow: hidden; }
+  button, select, textarea, input { font: inherit; color: inherit; }
+  button { background: var(--painel2); border: 1px solid var(--borda); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+  button:hover { border-color: #444; }
+  button.primario { background: var(--acento); border-color: var(--acento); color: #fff; font-weight: 600; }
+  button.primario:hover { filter: brightness(1.1); }
+  button.ativa { background: var(--sel); border-color: #5b7fd6; color: #fff; }
+  button.icone { width: 36px; height: 36px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+  kbd { font: 11px/1 ui-monospace, Menlo, monospace; color: var(--texto2); background: #0b0b0d; border: 1px solid var(--borda); border-radius: 4px; padding: 2px 4px; }
+  .mono { font-family: ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; }
+
+  #app { display: grid; grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) clamp(300px, 30%, 400px); height: 100%; }
+  header { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; min-height: 48px; padding: 6px 14px; background: var(--painel); border-bottom: 1px solid var(--borda); }
+  header h1 { font-size: 15px; margin: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  header .slug { color: var(--texto2); font-size: 12px; }
+  #btnVoltar { color: var(--texto2); text-decoration: none; border: 1px solid var(--borda); border-radius: 8px; padding: 5px 10px; white-space: nowrap; font-size: 13px; }
+  #btnVoltar:hover { color: var(--texto); border-color: #555; }
+  header .espaco { flex: 1; }
+  #status { color: var(--texto2); font-size: 12px; white-space: nowrap; }
+  #status.erro { color: var(--acento); }
+  .segmentado { display: inline-flex; border: 1px solid var(--borda); border-radius: 8px; overflow: hidden; }
+  .segmentado button { border: 0; border-radius: 0; background: transparent; padding: 6px 12px; }
+  .segmentado button + button { border-left: 1px solid var(--borda); }
+  .segmentado button.ativa { background: var(--sel); }
+  .segmentado button.ok.ativa { background: #1f5c34; }
+  .segmentado button.ajustes.ativa { background: #6b5a12; }
+  .segmentado button.reprova.ativa { background: #6b1f1f; }
+
+  main { display: grid; grid-template-rows: 44px minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); min-width: 0; min-height: 0; }
+  #ferramentas { display: flex; align-items: center; gap: 6px; padding: 0 12px; background: var(--painel); border-bottom: 1px solid var(--borda); overflow: hidden; white-space: nowrap; }
+  #ferramentas button { flex-shrink: 0; }
+  #ferramentas .sep { width: 1px; height: 24px; background: var(--borda); margin: 0 4px; }
+  .cor { width: 22px; height: 22px; border-radius: 50%; border: 2px solid transparent; padding: 0; cursor: pointer; }
+  .cor.ativa { border-color: #fff; box-shadow: 0 0 0 2px #000; }
+  #dica { color: var(--texto2); font-size: 12px; margin-left: auto; min-width: 0; flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  #palco { position: relative; display: flex; align-items: center; justify-content: center; background: #000; min-height: 0; overflow: hidden; }
+  #video { max-width: 100%; max-height: 100%; width: auto; height: 100%; object-fit: contain; display: block; background: #000; }
+  #tela { position: absolute; touch-action: none; }
+  #tela.desenhando { cursor: crosshair; }
+  #chipRascunho { position: absolute; left: 12px; top: 12px; background: rgba(0,0,0,.7); border: 1px solid var(--borda); border-radius: 8px; padding: 6px 10px; font-size: 12px; display: none; }
+  #chipRascunho button { padding: 2px 6px; font-size: 12px; margin-left: 6px; }
+
+  #transporte { background: var(--painel); border-top: 1px solid var(--borda); padding: 8px 12px 10px; display: grid; gap: 8px; }
+  #linha { position: relative; height: 26px; cursor: pointer; }
+  #linha .trilho { position: absolute; left: 0; right: 0; top: 11px; height: 4px; background: #333; border-radius: 2px; }
+  #linha .progresso { position: absolute; left: 0; top: 11px; height: 4px; background: #ddd; border-radius: 2px; width: 0; }
+  #linha .cabeca { position: absolute; top: 5px; width: 3px; height: 16px; margin-left: -1px; background: #fff; border-radius: 2px; }
+  #linha .marca { position: absolute; top: 0; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; border: 1px solid #000; cursor: pointer; }
+  #linha .marca.resolvido { opacity: .35; }
+  #linha .marca.sel { transform: scale(1.5); z-index: 2; }
+  #linha .faixa { position: absolute; top: 1px; height: 6px; border-radius: 3px; opacity: .55; }
+  #controles { display: flex; align-items: center; gap: 6px; }
+  #tempo { min-width: 150px; font-size: 13px; }
+  #tempo small { color: var(--texto2); }
+  #controles select { background: var(--painel2); border: 1px solid var(--borda); border-radius: 8px; padding: 6px 8px; }
+
+  aside { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; background: var(--painel); border-left: 1px solid var(--borda); min-height: 0; }
+  #compositor { padding: 12px; border-bottom: 1px solid var(--borda); display: grid; gap: 8px; }
+  #compositor .meta { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--texto2); flex-wrap: wrap; }
+  #compositor .meta b { color: var(--texto); }
+  #compositor textarea, #notas { width: 100%; min-height: 64px; resize: vertical; background: var(--painel2); border: 1px solid var(--borda); border-radius: 8px; padding: 8px; color: var(--texto); }
+  #compositor .acoes { display: flex; gap: 6px; align-items: center; }
+  #compositor .acoes .primario { margin-left: auto; }
+  #lista { overflow-y: auto; padding: 8px; display: grid; gap: 6px; align-content: start; }
+  /* barras de rolagem sempre à mostra (no macOS o Chromium esconde a barra parada) */
+  #lista::-webkit-scrollbar, #seletor::-webkit-scrollbar { width: 12px; height: 12px; }
+  #lista::-webkit-scrollbar-track { background: var(--painel); }
+  #seletor::-webkit-scrollbar-track { background: var(--bg); }
+  #lista::-webkit-scrollbar-thumb, #seletor::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, .26); border-radius: 6px; border: 3px solid var(--painel); }
+  #lista::-webkit-scrollbar-thumb:hover, #seletor::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, .42); }
+  .com { background: var(--painel2); border: 1px solid var(--borda); border-radius: 10px; padding: 8px 10px; display: grid; gap: 6px; cursor: pointer; }
+  .com.sel { border-color: #5b7fd6; box-shadow: 0 0 0 1px #5b7fd6 inset; }
+  .com.resolvido { opacity: .55; }
+  .com .topo { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .com .tc { font-weight: 600; color: #fff; background: #000; padding: 2px 6px; border-radius: 6px; }
+  .com .desenhos { color: var(--texto2); }
+  .com .texto { white-space: pre-wrap; word-break: break-word; }
+  .com .texto:empty::before { content: "(sem texto)"; color: var(--texto2); }
+  .com .acoes { display: flex; gap: 4px; margin-left: auto; }
+  .com .acoes button { padding: 2px 6px; font-size: 11px; }
+  .com textarea.edicao { width: 100%; background: #0b0b0d; border: 1px solid #5b7fd6; border-radius: 6px; padding: 6px; min-height: 48px; }
+  .vazio { color: var(--texto2); text-align: center; padding: 24px 12px; font-size: 13px; }
+  #rodape { padding: 10px 12px; border-top: 1px solid var(--borda); display: grid; gap: 6px; }
+  #rodape label { font-size: 12px; color: var(--texto2); }
+  #resumo { font-size: 12px; color: var(--texto2); }
+
+  header h1 { min-width: 0; flex: 0 1 auto; }
+  header .slug { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #btnVoltar, #abas, #decisao, #btnEnviar { flex-shrink: 0; }
+  #abas button { white-space: nowrap; }
+
+  /* aba Editor: o editor só carrega quando pedido */
+  #editorPainel { grid-column: 1 / -1; grid-row: 2 / -1; display: none; min-height: 0; flex-direction: column; }
+  #app.modo-editor main, #app.modo-editor aside, #app.modo-editor #decisao, #app.modo-editor #btnEnviar { display: none; }
+  #app.modo-editor #editorPainel { display: flex; }
+  #editorQuadro { flex: 1; border: 0; width: 100%; min-height: 0; background: var(--bg); }
+  #editorAviso { margin: auto; max-width: 520px; text-align: center; color: var(--texto2); padding: 24px; }
+  #editorAviso h2 { color: var(--texto); font-size: 18px; margin: 0 0 10px; }
+  #editorAviso p { margin: 0 0 16px; }
+
+  @media (max-width: 760px) {
+    #app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 55vh) minmax(0, 1fr); }
+    header { flex-wrap: wrap; height: auto; min-height: 48px; padding: 6px 10px; gap: 6px; }
+    header h1 { font-size: 13px; }
+    header .espaco { display: none; }
+    main { grid-template-rows: 44px minmax(0, 1fr) auto; }
+    #dica { display: none; }
+    aside { border-left: 0; border-top: 1px solid var(--borda); grid-template-rows: auto minmax(0, 1fr) auto; }
+    #compositor textarea { min-height: 44px; }
+    #rodape textarea { min-height: 40px; }
+  }
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: #222; border: 1px solid #444; border-radius: 10px; padding: 10px 14px; display: none; z-index: 10; }
+
+  #seletor { position: fixed; inset: 0; background: var(--bg); overflow: auto; padding: 32px; z-index: 5; }
+  #seletor h2 { margin: 0 0 6px; }
+  #seletor p { color: var(--texto2); margin-top: 0; }
+  #seletor .item { display: flex; gap: 12px; align-items: baseline; padding: 10px 12px; border: 1px solid var(--borda); border-radius: 10px; margin-bottom: 8px; cursor: pointer; background: var(--painel); }
+  #seletor .item:hover { border-color: #555; }
+  #seletor .item .nome { font-weight: 600; }
+  #seletor .item .cam { color: var(--texto2); font-size: 12px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #seletor .item .rev { font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--painel2); border: 1px solid var(--borda); white-space: nowrap; }
+  #seletor .item .rev.aprovado { background: #1f5c34; } #seletor .item .rev.ajustes { background: #6b5a12; } #seletor .item .rev.nova_versao { background: #6b1f1f; }
+  #seletor form { display: flex; gap: 8px; margin: 16px 0 24px; }
+  #seletor input { flex: 1; background: var(--painel2); border: 1px solid var(--borda); border-radius: 8px; padding: 8px; }
+</style>
+</head>
+<body>
+<div id="seletor" hidden>
+  <h2>Revisão LA</h2>
+  <p>Clique num vídeo para abrir a revisão dele, ou cole um caminho. Na tela do vídeo, o botão «← vídeos» volta para cá.</p>
+  <form id="formCaminho"><input id="campoCaminho" placeholder="/caminho/absoluto/do/video.mp4"><input id="campoSlug" placeholder="SLUG (opcional)" style="flex:0 0 200px"><button class="primario">Abrir</button></form>
+  <div id="listaVideos"></div>
+</div>
+
+<div id="app">
+  <header>
+    <a id="btnVoltar" href="/" title="Voltar ao seletor de vídeos">← vídeos</a>
+    <div class="segmentado" id="abas">
+      <button class="ativa" data-aba="revisao" title="Anotar o vídeo: comentários e desenhos por timecode">Revisão</button>
+      <button data-aba="editor" title="Mexer no corte com os assets separados (o Claude prepara quando você pedir)">Editor</button>
+    </div>
+    <h1 id="titulo">Revisão</h1><span class="slug" id="slugTxt"></span>
+    <span class="espaco"></span>
+    <span id="status">carregando…</span>
+    <div class="segmentado" id="decisao">
+      <button class="ok" data-d="aprovado" title="Pode entregar como está">Aprovado</button>
+      <button class="ajustes" data-d="ajustes" title="Aprovado, mas com os ajustes dos comentários">Com ajustes</button>
+      <button class="reprova" data-d="nova_versao" title="Precisa de nova versão">Nova versão</button>
+    </div>
+    <button class="primario" id="btnEnviar" title="Salva tudo e marca como enviado ao Claude">Enviar para o Claude</button>
+  </header>
+
+  <main>
+    <div id="ferramentas">
+      <button class="icone" data-t="nenhuma" title="Selecionar / só navegar (V)">↖</button>
+      <button class="icone" data-t="caneta" title="Caneta (P)">✎</button>
+      <button class="icone" data-t="circulo" title="Círculo (O)">◯</button>
+      <button class="icone" data-t="seta" title="Seta (A)">➚</button>
+      <button class="icone" data-t="retangulo" title="Retângulo (R)">▭</button>
+      <span class="sep"></span>
+      <button class="cor" data-c="#ff3b30" style="background:#ff3b30" title="Vermelho (1)"></button>
+      <button class="cor" data-c="#ffd60a" style="background:#ffd60a" title="Amarelo (2)"></button>
+      <button class="cor" data-c="#30d158" style="background:#30d158" title="Verde (3)"></button>
+      <button class="cor" data-c="#64d2ff" style="background:#64d2ff" title="Ciano (4)"></button>
+      <button class="cor" data-c="#ffffff" style="background:#fff" title="Branco (5)"></button>
+      <span class="sep"></span>
+      <button id="btnDesfazer" title="Desfazer último traço (⌘Z)">↶ desfazer</button>
+      <button id="btnLimpar" title="Apagar todos os traços do alvo atual">apagar desenho</button>
+      <span id="dica"><kbd>espaço</kbd> play · <kbd>←</kbd><kbd>→</kbd> frame · <kbd>⇧←→</kbd> 1 s · <kbd>J</kbd><kbd>L</kbd> 5 s · <kbd>C</kbd> comentar · <kbd>[</kbd> início · <kbd>]</kbd> fim · arraste a bolinha para mover</span>
+    </div>
+
+    <div id="palco">
+      <video id="video" playsinline preload="auto"></video>
+      <canvas id="tela"></canvas>
+      <div id="chipRascunho"></div>
+    </div>
+
+    <div id="transporte">
+      <div id="linha"><div class="trilho"></div><div class="progresso"></div><div class="cabeca"></div><div id="marcas"></div></div>
+      <div id="controles">
+        <button class="icone" id="btnInicio" title="Início (Home)">⏮</button>
+        <button class="icone" id="btnFrameAntes" title="Frame anterior (←)">◀︎</button>
+        <button class="icone primario" id="btnPlay" title="Play/pause (espaço)">▶</button>
+        <button class="icone" id="btnFrameDepois" title="Próximo frame (→)">▶︎</button>
+        <span id="tempo" class="mono">00:00.00 <small>/ 00:00.00 · f 0</small></span>
+        <select id="velocidade" title="Velocidade"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+        <button id="btnMudo" title="Som (M)">🔊</button>
+        <span class="espaco" style="flex:1"></span>
+        <button id="btnLoop" title="Repetir o trecho do comentário selecionado">↻ loop trecho</button>
+      </div>
+    </div>
+  </main>
+
+  <aside>
+    <div id="compositor">
+      <div class="meta"><span>Comentário em <b id="tAlvo" class="mono">00:00.00</b></span><span id="tFim"></span><span id="contaDesenho"></span><span id="modoAlvo"></span></div>
+      <textarea id="campoTexto" placeholder="Escreva o que mudar neste momento. Enter envia, Shift+Enter quebra linha. Desenhe sobre o vídeo para apontar."></textarea>
+      <div class="acoes">
+        <button id="btnInicioC" title="Move o início do comentário para o tempo atual ([)">[ marcar início</button>
+        <button id="btnFim" title="Marca o fim do trecho no tempo atual (])">] marcar fim</button>
+        <button id="btnNovo" title="Descarta a seleção e começa um comentário novo (Esc)">novo</button>
+        <button class="primario" id="btnAdicionar">Adicionar</button>
+      </div>
+    </div>
+    <div id="lista"></div>
+    <div id="rodape">
+      <label for="notas">Notas gerais (o que não é de um momento específico)</label>
+      <textarea id="notas" placeholder="Ex.: a trilha está alta em geral; o tom do vídeo ficou ótimo; ..."></textarea>
+      <div id="resumo"></div>
+    </div>
+  </aside>
+
+  <section id="editorPainel"><div id="editorAviso"></div><iframe id="editorQuadro" title="Editor" hidden></iframe></section>
+</div>
+<div id="toast"></div>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const q = new URLSearchParams(location.search);
+  const videoPath = q.get('video');
+  const slug = q.get('slug') || '';
+  const destino = q.get('destino') || '';  // pasta da revisão dentro da entrega (produtora)
+  const agente = q.get('agente') || 'Claude';
+  $('#btnEnviar').textContent = 'Enviar para o ' + agente;
+  $('#btnEnviar').title = 'Salva tudo e marca como enviado ao ' + agente;
+
+  // ---------- seletor de vídeo ----------
+  if (!videoPath) {
+    $('#app').hidden = true;
+    const sel = $('#seletor'); sel.hidden = false;
+    fetch('/api/videos').then(r => r.json()).then(j => {
+      const box = $('#listaVideos');
+      if (!j.videos.length) { box.innerHTML = '<div class="vazio">Nenhum vídeo renderizado encontrado.</div>'; return; }
+      for (const v of j.videos) {
+        const d = document.createElement('div'); d.className = 'item';
+        const mb = (v.tamanho / 1048576).toFixed(0);
+        const data = new Date(v.mtime * 1000).toLocaleString('pt-BR');
+        const r = v.revisao; const rot = { aprovado: 'Aprovado', ajustes: 'Com ajustes', nova_versao: 'Nova versão' };
+        const rev = r ? `<span class="rev ${r.decisao || ''}">${r.comentarios} coment. · ${rot[r.decisao] || 'sem decisão'}${r.enviado ? ' · enviado' : ''}</span>` : '<span class="rev" style="opacity:.5">sem revisão</span>';
+        d.innerHTML = `<span class="nome">${v.nome}</span><span class="cam">${v.caminho}</span>${rev}<span class="mono" style="color:var(--texto2);font-size:12px">${mb} MB · ${data}</span>`;
+        d.onclick = () => location.href = `/?video=${encodeURIComponent(v.caminho)}&slug=${encodeURIComponent(v.slug || '')}`;
+        box.appendChild(d);
+      }
+    });
+    $('#formCaminho').onsubmit = e => {
+      e.preventDefault();
+      const p = $('#campoCaminho').value.trim(); if (!p) return;
+      location.href = `/?video=${encodeURIComponent(p)}&slug=${encodeURIComponent($('#campoSlug').value.trim())}`;
+    };
+    return;
+  }
+
+  // ---------- estado ----------
+  let estado = null;                  // sessão vinda do servidor
+  let rascunho = { t: null, t_fim: null, desenhos: [] };
+  let alvo = null;                    // id do comentário selecionado (desenho vai para ele) ou null = rascunho
+  let ferramenta = 'nenhuma';
+  let cor = '#ff3b30';
+  let fps = 30, dur = 0, W = 1080, H = 1920;
+  let loopTrecho = null;              // {a, b}
+  let salvarTimer = null, stillTimers = {};
+
+  const video = $('#video'), tela = $('#tela'), ctx = tela.getContext('2d');
+  const uid = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const frameDe = t => Math.round(t * fps);
+  const tc = t => { if (t == null || isNaN(t)) return '--:--.--'; const m = Math.floor(t / 60), s = Math.floor(t % 60); let f = Math.round((t - Math.floor(t)) * fps); if (f >= Math.round(fps)) f = Math.round(fps) - 1; return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}.${String(f).padStart(2,'0')}`; };
+  const toast = (msg, ms = 2600) => { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', ms); };
+  const status = (msg, erro) => { const s = $('#status'); s.textContent = msg; s.classList.toggle('erro', !!erro); };
+
+  // ---------- carga ----------
+  fetch(`/api/sessao?video=${encodeURIComponent(videoPath)}&slug=${encodeURIComponent(slug)}&destino=${encodeURIComponent(destino)}`).then(async r => {
+    const j = await r.json();
+    if (!r.ok) { status(j.erro || 'erro ao abrir sessão', true); toast(j.erro || 'erro'); return; }
+    estado = j; fps = j.fps || 30; W = j.largura || 1080; H = j.altura || 1920;
+    estado.comentarios = estado.comentarios || [];
+    document.title = `Revisão · ${estado.id}`;
+    $('#titulo').textContent = estado.id; $('#slugTxt').textContent = slug ? `· ${slug}` : '';
+    $('#notas').value = estado.notas || '';
+    video.src = `/media?p=${encodeURIComponent(videoPath)}`;
+    status(estado.atualizado ? `salvo ${estado.atualizado.slice(11)}` : 'sessão nova');
+    pintaDecisao(); renderLista(); renderMarcas(); atualizaCompositor();
+  }).catch(e => status('servidor fora do ar: ' + e.message, true));
+
+  video.addEventListener('loadedmetadata', () => { dur = video.duration; ajustaTela(); renderMarcas(); atualizaTempo(); });
+  video.addEventListener('timeupdate', () => { atualizaTempo(); desenha(); if (loopTrecho && video.currentTime >= loopTrecho.b) video.currentTime = loopTrecho.a; });
+  video.addEventListener('seeked', () => { atualizaTempo(); desenha(); });
+  video.addEventListener('play', () => $('#btnPlay').textContent = '❚❚');
+  video.addEventListener('pause', () => $('#btnPlay').textContent = '▶');
+  new ResizeObserver(ajustaTela).observe($('#palco'));
+  let raf = null; const loopRaf = () => { if (!video.paused) { atualizaTempo(); desenha(); } raf = requestAnimationFrame(loopRaf); }; loopRaf();
+
+  function ajustaTela() {
+    if (!video.videoWidth) return;
+    const p = $('#palco').getBoundingClientRect();
+    const esc = Math.min(p.width / video.videoWidth, p.height / video.videoHeight);
+    const w = Math.floor(video.videoWidth * esc), h = Math.floor(video.videoHeight * esc);
+    video.style.width = w + 'px'; video.style.height = h + 'px';
+    tela.width = w * devicePixelRatio; tela.height = h * devicePixelRatio;
+    tela.style.width = w + 'px'; tela.style.height = h + 'px';
+    tela.style.left = ((p.width - w) / 2) + 'px'; tela.style.top = ((p.height - h) / 2) + 'px';
+    desenha();
+  }
+
+  // ---------- tempo / transporte ----------
+  function atualizaTempo() {
+    const t = video.currentTime;
+    $('#tempo').innerHTML = `${tc(t)} <small>/ ${tc(dur)} · f ${frameDe(t)}</small>`;
+    if (dur) { const pct = (t / dur * 100) + '%'; $('#linha .progresso').style.width = pct; $('#linha .cabeca').style.left = pct; }
+    if (alvo == null) $('#tAlvo').textContent = tc(rascunho.t != null ? rascunho.t : t);
+    const chip = $('#chipRascunho');
+    if (alvo == null && rascunho.t != null && Math.abs(rascunho.t - t) > 0.75 && rascunho.desenhos.length) {
+      chip.style.display = 'block'; chip.innerHTML = `rascunho com desenho em <b class="mono">${tc(rascunho.t)}</b><button id="btnVoltarRascunho">voltar</button>`;
+      $('#btnVoltarRascunho').onclick = () => irPara(rascunho.t);
+    } else chip.style.display = 'none';
+  }
+  function irPara(t) { video.pause(); video.currentTime = clamp(t, 0, dur || t); }
+  function passoFrame(n) { video.pause(); const f = frameDe(video.currentTime) + n; irPara(clamp(f, 0, Math.floor(dur * fps)) / fps + 0.0001); }
+  function playPause() { if (video.paused) video.play(); else video.pause(); }
+  $('#btnPlay').onclick = playPause;
+  $('#btnFrameAntes').onclick = () => passoFrame(-1);
+  $('#btnFrameDepois').onclick = () => passoFrame(1);
+  $('#btnInicio').onclick = () => irPara(0);
+  $('#velocidade').onchange = e => video.playbackRate = +e.target.value;
+  $('#btnMudo').onclick = () => { video.muted = !video.muted; $('#btnMudo').textContent = video.muted ? '🔇' : '🔊'; };
+  $('#btnLoop').onclick = () => {
+    if (loopTrecho) { loopTrecho = null; $('#btnLoop').classList.remove('ativa'); return; }
+    const c = alvo != null ? comentario(alvo) : null;
+    const a = c ? c.t : (rascunho.t ?? video.currentTime);
+    const b = c ? (c.t_fim ?? c.t + 2) : (rascunho.t_fim ?? a + 2);
+    if (b <= a) { toast('marque um fim primeiro (])'); return; }
+    loopTrecho = { a, b }; $('#btnLoop').classList.add('ativa'); irPara(a); video.play();
+  };
+  const linha = $('#linha');
+  let arrastando = false;
+  const tempoDoEvento = e => { const r = linha.getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1) * dur; };
+  linha.addEventListener('pointerdown', e => { if (e.target.classList.contains('marca')) return; arrastando = true; linha.setPointerCapture(e.pointerId); irPara(tempoDoEvento(e)); });
+  linha.addEventListener('pointermove', e => { if (arrastando) video.currentTime = tempoDoEvento(e); });
+  linha.addEventListener('pointerup', () => arrastando = false);
+
+  function renderMarcas() {
+    const box = $('#marcas'); box.innerHTML = ''; if (!dur || !estado) return;
+    for (const c of estado.comentarios) {
+      if (c.t_fim != null && c.t_fim > c.t) {
+        const f = document.createElement('div'); f.className = 'faixa'; f.style.left = (c.t / dur * 100) + '%'; f.style.width = ((c.t_fim - c.t) / dur * 100) + '%';
+        f.style.background = corDe(c); box.appendChild(f);
+      }
+      const m = document.createElement('div'); m.className = 'marca' + (c.resolvido ? ' resolvido' : '') + (c.id === alvo ? ' sel' : '');
+      m.style.left = (c.t / dur * 100) + '%'; m.style.background = corDe(c); m.title = `${tc(c.t)} ${c.texto || ''}`;
+      m.onclick = e => { e.stopPropagation(); if (m._arrastou) { m._arrastou = false; return; } selecionar(c.id); };
+      m.title += ' · arraste para mover o início';
+      m.addEventListener('pointerdown', e => {
+        e.stopPropagation(); m.setPointerCapture(e.pointerId); let moveu = false;
+        const mover = ev => { moveu = true; const t = tempoDoEvento(ev); m.style.left = (t / dur * 100) + '%'; video.currentTime = t; };
+        const soltar = ev => { m.removeEventListener('pointermove', mover); m.removeEventListener('pointerup', soltar);
+          if (!moveu) return; m._arrastou = true; const t = tempoDoEvento(ev); alvo = c.id; marcarInicio(t); irPara(t); renderLista(); };
+        m.addEventListener('pointermove', mover); m.addEventListener('pointerup', soltar);
+      });
+      box.appendChild(m);
+    }
+  }
+  const corDe = c => (c.desenhos && c.desenhos.length) ? c.desenhos[c.desenhos.length - 1].cor : '#9a9aa6';
+
+  // ---------- desenho ----------
+  const shapesAlvo = () => alvo != null ? comentario(alvo).desenhos : rascunho.desenhos;
+  let atual = null; // forma em construção
+  const norm = e => { const r = tela.getBoundingClientRect(); return [clamp((e.clientX - r.left) / r.width, 0, 1), clamp((e.clientY - r.top) / r.height, 0, 1)]; };
+  tela.addEventListener('pointerdown', e => {
+    if (ferramenta === 'nenhuma') { playPause(); return; }
+    e.preventDefault(); tela.setPointerCapture(e.pointerId); video.pause();
+    if (alvo == null && rascunho.t == null) rascunho.t = video.currentTime;
+    else if (alvo == null && Math.abs(rascunho.t - video.currentTime) > 0.75 && rascunho.desenhos.length === 0) rascunho.t = video.currentTime;
+    const [x, y] = norm(e);
+    if (ferramenta === 'caneta') atual = { tipo: 'caneta', cor, pts: [[x, y]] };
+    else if (ferramenta === 'circulo') atual = { tipo: 'circulo', cor, cx: x, cy: y, rx: 0, ry: 0, _x0: x, _y0: y };
+    else if (ferramenta === 'seta') atual = { tipo: 'seta', cor, x1: x, y1: y, x2: x, y2: y };
+    else if (ferramenta === 'retangulo') atual = { tipo: 'retangulo', cor, x, y, w: 0, h: 0, _x0: x, _y0: y };
+    desenha();
+  });
+  tela.addEventListener('pointermove', e => {
+    if (!atual) return; const [x, y] = norm(e);
+    if (atual.tipo === 'caneta') { const u = atual.pts[atual.pts.length - 1]; if (Math.hypot(x - u[0], (y - u[1]) * H / W) > 0.003) atual.pts.push([x, y]); }
+    else if (atual.tipo === 'circulo') { atual.cx = (atual._x0 + x) / 2; atual.cy = (atual._y0 + y) / 2; atual.rx = Math.abs(x - atual._x0) / 2; atual.ry = Math.abs(y - atual._y0) / 2; }
+    else if (atual.tipo === 'seta') { atual.x2 = x; atual.y2 = y; }
+    else if (atual.tipo === 'retangulo') { atual.x = Math.min(atual._x0, x); atual.y = Math.min(atual._y0, y); atual.w = Math.abs(x - atual._x0); atual.h = Math.abs(y - atual._y0); }
+    desenha();
+  });
+  const fimTraco = () => {
+    if (!atual) return;
+    const f = atual; atual = null; delete f._x0; delete f._y0;
+    const minusculo = (f.tipo === 'caneta' && f.pts.length < 2) || (f.tipo === 'circulo' && f.rx < 0.004 && f.ry < 0.004) || (f.tipo === 'retangulo' && f.w < 0.004 && f.h < 0.004) || (f.tipo === 'seta' && Math.hypot(f.x2 - f.x1, f.y2 - f.y1) < 0.006);
+    if (minusculo) { desenha(); return; }
+    shapesAlvo().push(f); desenha(); atualizaCompositor();
+    if (alvo != null) { agendaStill(alvo); agendaSalvar(); renderLista(); renderMarcas(); }
+  };
+  tela.addEventListener('pointerup', fimTraco); tela.addEventListener('pointercancel', fimTraco);
+
+  function desenhaFormas(c2, formas, w, h, destaque) {
+    const lw = Math.max(2, w * 0.006);
+    for (const f of formas) {
+      c2.strokeStyle = f.cor; c2.fillStyle = f.cor; c2.lineWidth = destaque ? lw * 1.4 : lw; c2.lineCap = 'round'; c2.lineJoin = 'round';
+      c2.shadowColor = 'rgba(0,0,0,.6)'; c2.shadowBlur = lw;
+      c2.beginPath();
+      if (f.tipo === 'caneta') { f.pts.forEach((p, i) => i ? c2.lineTo(p[0] * w, p[1] * h) : c2.moveTo(p[0] * w, p[1] * h)); c2.stroke(); }
+      else if (f.tipo === 'circulo') { c2.ellipse(f.cx * w, f.cy * h, Math.max(1, f.rx * w), Math.max(1, f.ry * h), 0, 0, Math.PI * 2); c2.stroke(); }
+      else if (f.tipo === 'retangulo') { c2.rect(f.x * w, f.y * h, f.w * w, f.h * h); c2.stroke(); }
+      else if (f.tipo === 'seta') {
+        const x1 = f.x1 * w, y1 = f.y1 * h, x2 = f.x2 * w, y2 = f.y2 * h, a = Math.atan2(y2 - y1, x2 - x1), L = lw * 4.5;
+        c2.moveTo(x1, y1); c2.lineTo(x2, y2); c2.stroke();
+        c2.beginPath(); c2.moveTo(x2, y2); c2.lineTo(x2 - L * Math.cos(a - .5), y2 - L * Math.sin(a - .5)); c2.lineTo(x2 - L * Math.cos(a + .5), y2 - L * Math.sin(a + .5)); c2.closePath(); c2.fill();
+      }
+    }
+    c2.shadowBlur = 0;
+  }
+  function visiveisEm(t) {
+    const out = [];
+    for (const c of estado ? estado.comentarios : []) {
+      if (!c.desenhos.length) continue;
+      const fim = c.t_fim != null ? c.t_fim : c.t + 1.5;
+      if (c.id === alvo || (t >= c.t - 0.02 && t <= fim + 0.02)) out.push(c);
+    }
+    return out;
+  }
+  function desenha() {
+    if (!tela.width) return;
+    const w = tela.width / devicePixelRatio, h = tela.height / devicePixelRatio;
+    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); ctx.clearRect(0, 0, w, h);
+    const t = video.currentTime;
+    for (const c of visiveisEm(t)) desenhaFormas(ctx, c.desenhos, w, h, c.id === alvo);
+    if (alvo == null && rascunho.t != null && Math.abs(rascunho.t - t) <= 0.75) desenhaFormas(ctx, rascunho.desenhos, w, h, true);
+    if (atual) desenhaFormas(ctx, [atual], w, h, true);
+  }
+
+  // ---------- ferramentas ----------
+  function setFerramenta(f) { ferramenta = f; document.querySelectorAll('#ferramentas [data-t]').forEach(b => b.classList.toggle('ativa', b.dataset.t === f)); tela.classList.toggle('desenhando', f !== 'nenhuma'); }
+  function setCor(c) { cor = c; document.querySelectorAll('.cor').forEach(b => b.classList.toggle('ativa', b.dataset.c === c)); }
+  document.querySelectorAll('#ferramentas [data-t]').forEach(b => b.onclick = () => setFerramenta(b.dataset.t));
+  document.querySelectorAll('.cor').forEach(b => b.onclick = () => setCor(b.dataset.c));
+  setFerramenta('circulo'); setCor('#ff3b30');
+  function desfazer() { const s = shapesAlvo(); if (!s.length) return; s.pop(); desenha(); atualizaCompositor(); if (alvo != null) { agendaStill(alvo); agendaSalvar(); renderLista(); renderMarcas(); } }
+  $('#btnDesfazer').onclick = desfazer;
+  $('#btnLimpar').onclick = () => { const s = shapesAlvo(); if (!s.length) return; s.length = 0; desenha(); atualizaCompositor(); if (alvo != null) { agendaStill(alvo); agendaSalvar(); renderLista(); renderMarcas(); } };
+
+  // ---------- comentários ----------
+  const comentario = id => estado.comentarios.find(c => c.id === id);
+  function atualizaCompositor() {
+    const c = alvo != null ? comentario(alvo) : null;
+    const t0 = c ? c.t : (rascunho.t != null ? rascunho.t : video.currentTime);
+    const tf = c ? c.t_fim : rascunho.t_fim;
+    const n = c ? c.desenhos.length : rascunho.desenhos.length;
+    $('#tAlvo').textContent = tc(t0);
+    $('#tFim').innerHTML = tf != null ? `→ <b class="mono">${tc(tf)}</b>` : '';
+    $('#contaDesenho').textContent = n ? `· ${n} desenho${n > 1 ? 's' : ''}` : '';
+    $('#modoAlvo').innerHTML = c ? `· <b style="color:#8fb0ff">editando comentário</b>` : '';
+    $('#btnAdicionar').textContent = c ? 'Salvar' : 'Adicionar';
+    $('#btnFim').classList.toggle('ativa', tf != null);
+    if (c) $('#campoTexto').value = c.texto || '';
+  }
+  function selecionar(id) {
+    alvo = id; const c = comentario(id); if (!c) { alvo = null; return; }
+    irPara(c.t); atualizaCompositor(); renderLista(); renderMarcas(); desenha();
+  }
+  function novoRascunho() { alvo = null; rascunho = { t: null, t_fim: null, desenhos: [] }; $('#campoTexto').value = ''; loopTrecho = null; $('#btnLoop').classList.remove('ativa'); atualizaCompositor(); renderLista(); renderMarcas(); desenha(); }
+  function marcarInicio(t) {
+    t = t != null ? t : video.currentTime;
+    if (alvo != null) {
+      const c = comentario(alvo); c.t = t; c.frame = frameDe(t);
+      if (c.t_fim != null && c.t_fim <= t) c.t_fim = null;
+      agendaStill(alvo); agendaSalvar(); renderLista(); renderMarcas();
+    } else { rascunho.t = t; if (rascunho.t_fim != null && rascunho.t_fim <= t) rascunho.t_fim = null; }
+    atualizaCompositor(); desenha();
+  }
+  function marcarFim() {
+    const t = video.currentTime;
+    if (alvo != null) { const c = comentario(alvo); c.t_fim = (c.t_fim != null && Math.abs(c.t_fim - t) < 0.02) ? null : (t > c.t ? t : null); agendaSalvar(); }
+    else { if (rascunho.t == null) rascunho.t = t; rascunho.t_fim = (rascunho.t_fim != null && Math.abs(rascunho.t_fim - t) < 0.02) ? null : (t > rascunho.t ? t : null); if (t <= rascunho.t) toast('o fim tem de vir depois do início'); }
+    atualizaCompositor(); renderMarcas();
+  }
+  function adicionarOuSalvar() {
+    const texto = $('#campoTexto').value.trim();
+    if (alvo != null) { const c = comentario(alvo); c.texto = texto; agendaSalvar(true); agendaStill(alvo); renderLista(); toast('comentário salvo'); novoRascunho(); return; }
+    if (!texto && !rascunho.desenhos.length) { toast('escreva algo ou desenhe antes de adicionar'); return; }
+    const t = rascunho.t != null ? rascunho.t : video.currentTime;
+    const c = { id: uid(), t, t_fim: rascunho.t_fim, frame: frameDe(t), texto, desenhos: rascunho.desenhos, resolvido: false, criado: new Date().toISOString(), still: null };
+    estado.comentarios.push(c);
+    const idC = c.id; novoRascunho();
+    salvarStill(idC, t); agendaSalvar(true); renderLista(); renderMarcas();
+  }
+  $('#btnAdicionar').onclick = adicionarOuSalvar;
+  $('#btnNovo').onclick = novoRascunho;
+  $('#btnFim').onclick = marcarFim;
+  $('#btnInicioC').onclick = () => marcarInicio();
+  $('#campoTexto').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); adicionarOuSalvar(); } if (e.key === 'Escape') { e.target.blur(); } });
+  $('#notas').addEventListener('input', e => { estado.notas = e.target.value; agendaSalvar(); });
+
+  function renderLista() {
+    const box = $('#lista'); box.innerHTML = '';
+    const cs = [...estado.comentarios].sort((a, b) => a.t - b.t);
+    if (!cs.length) { box.innerHTML = '<div class="vazio">Sem comentários ainda.<br>Pause no momento, desenhe se quiser, escreva e dê Enter.</div>'; }
+    for (const c of cs) {
+      const d = document.createElement('div'); d.className = 'com' + (c.id === alvo ? ' sel' : '') + (c.resolvido ? ' resolvido' : ''); d.dataset.id = c.id;
+      const faixa = c.t_fim != null ? `${tc(c.t)} → ${tc(c.t_fim)}` : tc(c.t);
+      const nd = c.desenhos.length;
+      d.innerHTML = `<div class="topo"><span class="tc mono" style="border-left:3px solid ${corDe(c)}">${faixa}</span><span class="desenhos">${nd ? '✎ ' + nd : ''}</span>
+        <span class="acoes"><button class="bResolver" title="Marcar como resolvido">${c.resolvido ? '↺' : '✓'}</button><button class="bEditar" title="Editar texto">editar</button><button class="bApagar" title="Apagar">✕</button></span></div>
+        <div class="texto"></div>`;
+      d.querySelector('.texto').textContent = c.texto || '';
+      d.onclick = e => { if (e.target.closest('button') || e.target.closest('textarea')) return; if (alvo === c.id) return; selecionar(c.id); };
+      d.querySelector('.bResolver').onclick = () => { c.resolvido = !c.resolvido; agendaSalvar(); renderLista(); renderMarcas(); };
+      // o painel do app não mostra confirm() (volta false): confirma no próprio botão, com um segundo clique em 3 s
+      d.querySelector('.bApagar').onclick = e => {
+        const b = e.currentTarget;
+        if (!b.dataset.armado) { b.dataset.armado = '1'; b.textContent = 'apagar?'; b.style.color = '#ff8a8a'; setTimeout(() => { delete b.dataset.armado; b.textContent = '✕'; b.style.color = ''; }, 3000); return; }
+        estado.comentarios = estado.comentarios.filter(x => x.id !== c.id); if (alvo === c.id) novoRascunho(); agendaSalvar(true); renderLista(); renderMarcas(); desenha(); };
+      d.querySelector('.bEditar').onclick = () => { selecionar(c.id); $('#campoTexto').focus(); };
+      box.appendChild(d);
+    }
+    const n = estado.comentarios.length, r = estado.comentarios.filter(c => c.resolvido).length;
+    $('#resumo').textContent = `${n} comentário${n === 1 ? '' : 's'} · ${r} resolvido${r === 1 ? '' : 's'}` + (estado.enviado ? ` · enviado ${estado.enviado}` : '');
+  }
+
+  // ---------- decisão / envio ----------
+  function pintaDecisao() { document.querySelectorAll('#decisao button').forEach(b => b.classList.toggle('ativa', b.dataset.d === estado.decisao)); }
+  document.querySelectorAll('#decisao button').forEach(b => b.onclick = () => { estado.decisao = estado.decisao === b.dataset.d ? null : b.dataset.d; pintaDecisao(); agendaSalvar(true); });
+  $('#btnEnviar').onclick = async () => {
+    if (!estado.decisao) { toast('escolha uma decisão: Aprovado, Com ajustes ou Nova versão'); return; }
+    estado.enviado = new Date().toLocaleString('pt-BR');
+    estado.agente = agente;
+    const ok = await salvar();
+    if (ok) { toast('Enviado. O ' + agente + ' é avisado sozinho; se ele não responder, diga no chat que terminou a revisão.', 6000); renderLista(); }
+  };
+
+  // ---------- persistência ----------
+  function agendaSalvar(agora) { clearTimeout(salvarTimer); status('salvando…'); salvarTimer = setTimeout(salvar, agora ? 50 : 700); }
+  async function salvar() {
+    if (!estado) return false;
+    const corpo = { ...estado }; delete corpo.pasta;
+    try {
+      const r = await fetch('/api/salvar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.erro || r.status);
+      estado.atualizado = j.atualizado; status(`salvo ${j.atualizado.slice(11)}`); return true;
+    } catch (e) { status('erro ao salvar: ' + e.message, true); return false; }
+  }
+  function agendaStill(id) { clearTimeout(stillTimers[id]); stillTimers[id] = setTimeout(() => salvarStill(id, comentario(id)?.t), 900); }
+  async function salvarStill(id, t) {
+    const c = comentario(id); if (!c || !video.videoWidth) return;
+    if (Math.abs(video.currentTime - t) > 0.05) { // garante o frame certo antes de capturar
+      await new Promise(res => { const h = () => { video.removeEventListener('seeked', h); res(); }; video.addEventListener('seeked', h); video.pause(); video.currentTime = t; });
+    }
+    const cw = Math.round(video.videoWidth / 2), ch = Math.round(video.videoHeight / 2);
+    const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch; const c2 = cv.getContext('2d');
+    c2.drawImage(video, 0, 0, cw, ch); desenhaFormas(c2, c.desenhos, cw, ch, false);
+    c2.fillStyle = 'rgba(0,0,0,.6)'; c2.fillRect(0, ch - 26, 130, 26); c2.fillStyle = '#fff'; c2.font = '14px Menlo, monospace'; c2.fillText(tc(t), 8, ch - 8);
+    try {
+      const r = await fetch('/api/still', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ video: videoPath, slug, destino, comentario: id, dados: cv.toDataURL('image/jpeg', 0.85) }) });
+      const j = await r.json(); if (j.still) { c.still = j.still; agendaSalvar(); }
+    } catch (e) { status('erro no still: ' + e.message, true); }
+  }
+  window.addEventListener('beforeunload', () => { if (salvarTimer) { clearTimeout(salvarTimer); navigator.sendBeacon && navigator.sendBeacon('/api/salvar', new Blob([JSON.stringify({ ...estado, pasta: undefined })], { type: 'application/json' })); } });
+
+  // ---------- teclado ----------
+  // ---------- aba Editor: só carrega se pedir; o Claude separa os assets, monta a linha do tempo e avisa no chat ----------
+  const escH = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let editorTimer = null;
+  function mostraAba(aba) {
+    $('#app').classList.toggle('modo-editor', aba === 'editor');
+    document.querySelectorAll('#abas button').forEach(b => b.classList.toggle('ativa', b.dataset.aba === aba));
+    if (aba === 'editor') { video.pause(); consultaEditor(); }
+  }
+  document.querySelectorAll('#abas button').forEach(b => b.addEventListener('click', () => mostraAba(b.dataset.aba)));
+  async function consultaEditor() {
+    clearTimeout(editorTimer);
+    let j;
+    try { j = await (await fetch(`/api/editor?video=${encodeURIComponent(videoPath)}&slug=${encodeURIComponent(slug)}&destino=${encodeURIComponent(destino)}`)).json(); }
+    catch (e) { return pintaEditor({ estado: 'erro', mensagem: 'servidor da revisão fora do ar' }); }
+    pintaEditor(j);
+    if (['pedido', 'preparando', 'pergunta'].includes(j.estado)) editorTimer = setTimeout(consultaEditor, 3000);
+  }
+  function pintaEditor(j) {
+    const av = $('#editorAviso'), fr = $('#editorQuadro');
+    const pronto = j.estado === 'pronto' && j.url;
+    av.hidden = !!pronto; fr.hidden = !pronto;
+    if (pronto) { if (fr.getAttribute('src') !== j.url) fr.src = j.url; return; }
+    const msg = j.mensagem ? `<p class="mono">${escH(j.mensagem)}</p>` : '';
+    if (j.estado === 'pedido' || j.estado === 'preparando') {
+      av.innerHTML = `<h2>${j.estado === 'pedido' ? 'Pedido enviado ao ' + agente : agente + ' está preparando o editor'}</h2>
+        <p>Ele separa imagem, voz, trilha e efeitos deste vídeo e monta a linha do tempo. Esta aba abre o editor sozinha quando
+        estiver pronto; enquanto isso, a revisão continua na outra aba.</p>${msg}`;
+      return;
+    }
+    if (j.estado === 'pergunta') {
+      av.innerHTML = `<h2>${agente} precisa da sua decisão no chat</h2>
+        <p>Para separar mais este vídeo é preciso refazer assets, o que é pesado. A pergunta, com o tempo e as opções, está
+        no chat. Responda lá; esta aba abre o editor sozinha quando estiver pronto.</p>${msg}`;
+      return;
+    }
+    const erro = j.estado === 'erro';
+    av.innerHTML = `<h2>${erro ? 'O editor não abriu' : 'Editor'}</h2>
+      <p>${erro ? '' : `Aqui você mexe no corte com cada plano, fala, trilha e efeito sonoro separados: arrasta, apara,
+      ajusta volume e fades, desliga trechos. Para isso o ${agente} separa os assets deste vídeo: o que for rápido ele faz
+      direto, o que pedir refazer assets ele pergunta antes. A revisão simples não precisa de nada disso.`}</p>${msg}
+      <button class="primario" id="btnPedirEditor">${erro ? 'Tentar de novo' : 'Preparar o editor'}</button>`;
+    $('#btnPedirEditor').onclick = pedirEditor;
+  }
+  async function pedirEditor() {
+    try {
+      const r = await fetch('/api/editor', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ video: videoPath, slug, destino }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.erro || r.status);
+      pintaEditor(j); toast('Pedido enviado ao ' + agente); editorTimer = setTimeout(consultaEditor, 3000);
+    } catch (e) { toast('erro ao pedir o editor: ' + e.message); }
+  }
+  if (q.get('aba') === 'editor') mostraAba('editor');
+
+  window.addEventListener('keydown', e => {
+    if ($('#app').classList.contains('modo-editor')) return;  // na aba Editor, as teclas são do editor
+    const emTexto = ['TEXTAREA', 'INPUT'].includes(document.activeElement.tagName);
+    if (emTexto) return;
+    const k = e.key;
+    if (k === ' ') { e.preventDefault(); playPause(); }
+    else if (k === 'ArrowLeft') { e.preventDefault(); if (e.shiftKey) irPara(video.currentTime - 1); else passoFrame(-1); }
+    else if (k === 'ArrowRight') { e.preventDefault(); if (e.shiftKey) irPara(video.currentTime + 1); else passoFrame(1); }
+    else if (k === 'j' || k === 'J') irPara(video.currentTime - 5);
+    else if (k === 'l' || k === 'L') irPara(video.currentTime + 5);
+    else if (k === 'k' || k === 'K') video.pause();
+    else if (k === 'Home') irPara(0);
+    else if (k === 'End') irPara(dur - 1 / fps);
+    else if (k === 'c' || k === 'C') { e.preventDefault(); video.pause(); if (alvo == null && rascunho.t == null) rascunho.t = video.currentTime; atualizaCompositor(); $('#campoTexto').focus(); }
+    else if (k === ']') marcarFim();
+    else if (k === '[') marcarInicio();
+    else if (k === 'v' || k === 'V') setFerramenta('nenhuma');
+    else if (k === 'p' || k === 'P') setFerramenta('caneta');
+    else if (k === 'o' || k === 'O') setFerramenta('circulo');
+    else if (k === 'a' || k === 'A') setFerramenta('seta');
+    else if (k === 'r' || k === 'R') setFerramenta('retangulo');
+    else if (k === 'm' || k === 'M') $('#btnMudo').click();
+    else if (k >= '1' && k <= '5') setCor(['#ff3b30', '#ffd60a', '#30d158', '#64d2ff', '#ffffff'][+k - 1]);
+    else if ((e.metaKey || e.ctrlKey) && (k === 'z' || k === 'Z')) { e.preventDefault(); desfazer(); }
+    else if (k === 'Escape') { if (alvo != null) novoRascunho(); else setFerramenta('nenhuma'); }
+    else if (k === 'Enter') { $('#campoTexto').focus(); }
+  });
+})();
+</script>
+</body>
+</html>

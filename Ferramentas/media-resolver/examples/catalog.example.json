@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "title_overrides": {
+    "minha série": "editorial-demo"
+  },
+  "sources": [
+    {
+      "id": "publisher-local",
+      "type": "catalog",
+      "name": "Arquivo fornecido pela publisher",
+      "authorized": false,
+      "enabled": true,
+      "authorization": "Substituir pela referência da autorização de acesso da publisher",
+      "allowed_ids": ["editorial-demo:1:1"],
+      "items": {
+        "editorial-demo:1:1": [
+          {
+            "path": "/caminho/para/episodio-original.mov",
+            "name": "Master ProRes 1080p",
+            "filename": "Minha.Serie.S01E01.mov"
+          }
+        ]
+      }
+    }
+  ]
+}

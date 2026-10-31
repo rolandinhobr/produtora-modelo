@@ -1,0 +1,8 @@
+# Mac e PC leem os mesmos arquivos: texto sempre com fim de linha LF, nas duas máquinas
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary

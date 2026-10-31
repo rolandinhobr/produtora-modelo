@@ -1,0 +1,11 @@
+# Ferramentas/caixa/cortes_fala: instale no Python da pasta (.ferramentas/venv) ou num venv próprio.
+# No Mac (Apple Silicon) o torch do PyPI já serve; em Linux sem GPU, use o índice CPU:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+numpy
+scipy
+soundfile
+praat-parselmouth
+silero-vad
+torch
+transformers
+num2words

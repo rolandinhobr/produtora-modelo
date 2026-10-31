@@ -1,0 +1,73 @@
+# O Git leva a estrutura, as regras e as ferramentas da produtora, e dos projetos só os documentos de decisão.
+# Fica de fora o que é de cada máquina, o resto dos projetos e qualquer mídia.
+# A ordem importa: no Git vale a última regra que bate, então as exclusões de máquina e de mídia vêm depois.
+
+# projetos (Projetos/<PROJETO>/) e arquivos das áreas: fica tudo de fora...
+/*/*/**
+!/*/*/**/
+!/Ferramentas/**
+!/_modelos/**
+!/.claude/**
+# ...menos os documentos de decisão, para o projeto seguir em outra máquina
+!/*/*/**/FICHA.md
+!/*/*/**/CLAUDE.md
+!/*/*/**/ENTREGA.md
+!/*/*/**/documentação/*.md
+!/*/_arquivo/**/*.md
+!/*/*/**/ROTEIRO.md
+!/*/*/**/pedidos/*.md
+!/*/*/**/revisao/*/pareceres/*.md
+# Gestão de Redes: o manual e o código do painel (a fila POSTAGENS/, o .env, logs e estado ficam de fora)
+!/Gestão de Redes/Painel de Postagens/*.md
+!/Gestão de Redes/Painel de Postagens/publicador/*.py
+!/Gestão de Redes/Painel de Postagens/publicador/painel.html
+!/Gestão de Redes/Instagram/**/*.md
+# o que é gerado ou copiado na produção não entra, mesmo que seja texto
+/*/*/**/COLLECT/
+/*/*/**/saida/
+/*/*/**/trabalho/
+/*/*/**/revisao/*/material/
+# código de projeto com Git próprio (ex.: um sistema de notícias): mora em sistema/ e vai pelo repositório dele
+/Projetos/**/sistema/
+# as pastas de trabalho das sessões
+/.claude/worktrees/
+
+# de cada máquina: configurações, chaves, caches, o Python e o Node da caixa
+/.ferramentas/
+/.claude/launch.json
+/.claude/settings.local.json
+/*/.claude/launch.json
+/*/.claude/settings.local.json
+Ferramentas/licao-de-casa/.automatico
+Ferramentas/licao-de-casa/historico.md
+Ferramentas/revisar/editor/.state/
+Ferramentas/revisar/editor/stage/node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+._*
+
+# mídia nunca entra
+*.mp4
+*.mov
+*.m4v
+*.mxf
+*.avi
+*.mkv
+*.webm
+*.wav
+*.mp3
+*.aif
+*.aiff
+*.m4a
+*.flac
+*.braw
+*.r3d
+*.psd
+*.exr
+*.dpx
+*.cube
+
+# acervo de referências: de cada máquina (as pastas acervo/, .lixeira/ e .eventos/ já caem na regra dos projetos)
+/Referências/pastas.json
+/Referências/.selecao.json

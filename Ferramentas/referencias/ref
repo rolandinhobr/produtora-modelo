@@ -1,0 +1,3 @@
+#!/bin/bash
+# Acervo de referências da produtora. Ajuda: Ferramentas/referencias/ref --help
+exec python3 "$(cd "$(dirname "$0")" && pwd)/ref.py" "$@"

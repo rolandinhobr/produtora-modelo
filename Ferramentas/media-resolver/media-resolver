@@ -1,0 +1,8 @@
+#!/bin/bash
+# Media Resolver da produtora: configuração e cache ficam em .ferramentas/media-resolver/, dentro da pasta (fora do Git).
+# Uso: Ferramentas/media-resolver/media-resolver <comando> [opções]   (status, setup, search, resolve, get-clip, cleanup...)
+AQUI="$(cd "$(dirname "$0")" && pwd)"
+RAIZ="$(cd "$AQUI/../.." && pwd)"
+export MEDIA_RESOLVER_CONFIG="${MEDIA_RESOLVER_CONFIG:-$RAIZ/.ferramentas/media-resolver/config.json}"
+export MEDIA_RESOLVER_CACHE="${MEDIA_RESOLVER_CACHE:-$RAIZ/.ferramentas/media-resolver/cache}"
+exec python3 "$AQUI/bin/media-resolver" "$@"

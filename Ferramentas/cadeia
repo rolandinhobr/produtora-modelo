@@ -1,0 +1,72 @@
+#!/bin/bash
+# Lista, do geral para o específico, os documentos que valem para um trabalho.
+# Uso: cadeia <área> <projeto>[/<caminho>] [operador|revisor]   (padrão: operador)
+#      cadeia --geral                                          (documentos gerais de todos os operadores)
+# <projeto>/<caminho> é relativo a Projetos/: "MEU PROJETO/2026/PODCAST" ou "MEU PROJETO/2026/PODCAST/EDIÇÃO/EP 07 - Stop Motion"
+# (projeto/ano/frente/EDIÇÃO/entrega; projetos antigos ainda em Projetos/<PROJETO>/entregas/ também funcionam).
+# Em cada nível, do projeto até o caminho, entram a FICHA.md e a documentação/ da área e da Gestão de Arquivos.
+# Os _arquivo/ (projetos encerrados) nunca entram.
+# Caminhos existentes saem no stdout, um por linha; níveis ausentes são avisados no stderr.
+
+RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
+TABELA="$RAIZ/Ferramentas/areas.tsv"
+
+uso() { sed -n '3,4p' "$0" | sed 's/^# //' >&2; exit 1; }
+
+mostra() {
+  if [ -f "$RAIZ/$1" ]; then echo "$RAIZ/$1"; else echo "ausente: $1 (vale o nível de cima)" >&2; fi
+}
+
+# a Gestão de Arquivos vale para todos, sempre: o documento geral entra em toda lista
+GESTAO="Gestão de Arquivos"
+
+if [ "$1" = "--geral" ]; then
+  mostra "CLAUDE.md"
+  mostra "$GESTAO/CLAUDE.md"
+  grep -v '^#' "$TABELA" | while IFS=$'\t' read -r apelidos pasta operador; do
+    [ -n "$pasta" ] && mostra "$pasta/$operador.md"
+  done
+  exit 0
+fi
+
+[ $# -ge 2 ] || uso
+procura=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')
+projeto=$2
+papel=${3:-operador}
+case $papel in operador|revisor) ;; *) uso ;; esac
+
+linha=$(grep -v '^#' "$TABELA" | while IFS=$'\t' read -r apelidos pasta operador; do
+  if [ "$1" = "$pasta" ] || [[ ",$apelidos," == *",$procura,"* ]]; then
+    printf '%s\t%s\n' "$pasta" "$operador"; break
+  fi
+done)
+if [ -z "$linha" ]; then
+  echo "área desconhecida: $1 (veja Ferramentas/areas.tsv)" >&2; exit 2
+fi
+pasta=${linha%%$'\t'*}
+operador=${linha#*$'\t'}
+
+projeto=${projeto%/}
+raiz_proj=${projeto%%/*}
+[ -d "$RAIZ/Projetos/$raiz_proj" ] || echo "aviso: projeto não cadastrado em Projetos/$raiz_proj" >&2
+[ -d "$RAIZ/Projetos/$projeto" ] || echo "aviso: caminho inexistente: Projetos/$projeto" >&2
+
+mostra "CLAUDE.md"
+mostra "$GESTAO/CLAUDE.md"
+mostra "$pasta/CLAUDE.md"
+mostra "$pasta/$operador.md"
+if [ "$papel" = revisor ]; then mostra "$pasta/revisor.md"; fi
+
+# do projeto até o nível pedido: ficha (a da raiz é obrigatória) e documentação da área e de arquivos, se existirem
+nivel=""
+IFS='/' read -ra partes <<< "$projeto"
+for parte in "${partes[@]}"; do
+  nivel=${nivel:+$nivel/}$parte
+  base="Projetos/$nivel"
+  if [ -f "$RAIZ/$base/FICHA.md" ]; then echo "$RAIZ/$base/FICHA.md"; achou_ficha=1; fi
+  [ -f "$RAIZ/$base/ENTREGA.md" ] && echo "$RAIZ/$base/ENTREGA.md"
+  [ -f "$RAIZ/$base/documentação/$pasta.md" ] && echo "$RAIZ/$base/documentação/$pasta.md"
+  [ -f "$RAIZ/$base/documentação/$GESTAO.md" ] && echo "$RAIZ/$base/documentação/$GESTAO.md"
+done
+[ -n "$achou_ficha" ] || echo "ausente: nenhuma FICHA.md entre Projetos/$raiz_proj e Projetos/$projeto" >&2
+true

@@ -1,0 +1,10 @@
+#!/bin/bash
+# Motor de render da Produtora Rolandinho (ver SKILL.md e FORMATO.md). Roda com o Python da pasta.
+# Uso: Ferramentas/motor-render/motor avaliar|plano|render ...
+AQUI="$(cd "$(dirname "$0")" && pwd -P)"
+RAIZ="$(cd "$AQUI/../.." && pwd)"
+PY="$RAIZ/.ferramentas/venv/bin/python"
+if ! [ -x "$PY" ] || ! "$PY" -c "import numpy" 2>/dev/null; then
+  echo "motor: falta o Python da pasta com numpy; rode Ferramentas/caixa/instalar.sh" >&2; exit 2
+fi
+exec "$PY" "$AQUI/motor.py" "$@"

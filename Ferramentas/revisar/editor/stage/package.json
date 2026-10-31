@@ -1,0 +1,9 @@
+{
+  "name": "super-parallax-stage",
+  "private": true,
+  "type": "module",
+  "description": "Super Parallax's 2.5D stage and its headless-Chrome renderer (render.mjs).",
+  "dependencies": {
+    "puppeteer-core": "25.12.0"
+  }
+}

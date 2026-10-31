@@ -1,0 +1,442 @@
+<title>{{TITULO}}</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Figtree:wght@400;500;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: sala de projeção escura; vídeo à esquerda (vertical estreito, horizontal largo), mesa de notas à direita; empilha no celular. Visual único e escuro de propósito. */
+:root {
+  --chao: #121314;        /* sala, cinza com leve viés frio */
+  --mesa: #1b1d1f;        /* painéis */
+  --fundo-campo: #0e0f10;
+  --linha: #2d3033;
+  --texto: #eef0f1;
+  --apagado: #9da3a8;
+  --lapis: #f2c14e;       /* lápis de marcação do editor: marcas e ação principal */
+  --lapis-texto: #1a1406;
+  --ok: #35c27a;
+  --ajuste: #f08a3c;
+  --nova: #e5534b;
+  --display: "Bricolage Grotesque", "Arial Black", system-ui, sans-serif;
+  --corpo: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --proporcao: 9 / 16;
+  color-scheme: dark;
+}
+html, body { background: var(--chao); color: var(--texto); }
+body { font-family: var(--corpo); font-size: 15px; line-height: 1.45; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 18px 28px; }
+.casca { max-width: 1280px; margin: 0 auto; display: grid; gap: 18px; }
+header.topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 18px; }
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(22px, 3.2vw, 30px); letter-spacing: -0.015em; margin: 0; text-wrap: balance; }
+h1 .v { color: var(--lapis); font-family: var(--mono); font-size: 0.7em; vertical-align: 0.15em; margin-left: 6px; }
+.sub { color: var(--apagado); font-size: 13px; }
+.sub a { color: var(--texto); }
+.aviso { background: var(--mesa); border: 1px solid var(--linha); border-left: 3px solid var(--lapis); border-radius: 10px; padding: 10px 14px; font-size: 13.5px; }
+.grade { display: grid; grid-template-columns: minmax(0, 430px) minmax(0, 1fr); gap: 22px; align-items: start; }
+body.deitado .grade { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); }
+@media (max-width: 860px) { .grade, body.deitado .grade { grid-template-columns: minmax(0, 1fr); } }
+
+/* player */
+.palco { position: relative; width: 100%; max-width: 430px; aspect-ratio: var(--proporcao); background: #000; border-radius: 12px; overflow: hidden; margin-inline: auto; box-shadow: 0 0 0 1px var(--linha); }
+body.deitado .palco { max-width: 100%; }
+.palco video, .palco canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.palco canvas { cursor: crosshair; touch-action: none; }
+.palco .vazio { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; color: var(--apagado); font-size: 14px; }
+.controles { display: grid; gap: 10px; margin-top: 12px; max-width: 430px; margin-inline: auto; }
+body.deitado .controles { max-width: 100%; }
+.linhaTempo { position: relative; height: 26px; }
+.linhaTempo input[type=range] { width: 100%; margin: 0; accent-color: var(--lapis); height: 26px; }
+.marcas { position: absolute; left: 8px; right: 8px; top: -6px; height: 8px; pointer-events: none; }
+.marcas i { position: absolute; top: 0; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: var(--lapis); }
+.marcas i.trecho { border-radius: 4px; height: 5px; top: 1px; margin-left: 0; opacity: 0.8; }
+.botoes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+button { font: inherit; color: var(--texto); background: var(--mesa); border: 1px solid var(--linha); border-radius: 9px; padding: 7px 11px; cursor: pointer; }
+button:hover { border-color: #565b60; }
+button:disabled { opacity: 0.45; cursor: default; }
+button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--lapis); outline-offset: 2px; }
+button[aria-pressed="true"] { background: #2b2a22; border-color: var(--lapis); }
+button.principal { background: var(--lapis); border-color: var(--lapis); color: var(--lapis-texto); font-weight: 700; }
+.tc { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 14px; padding: 6px 10px; border-radius: 8px; background: var(--fundo-campo); border: 1px solid var(--linha); margin-left: auto; }
+.ferr { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.cor { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid var(--linha); }
+.cor[aria-pressed="true"] { border-color: var(--texto); }
+.rotulo { font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--apagado); }
+
+/* mesa de notas */
+.mesa { background: var(--mesa); border: 1px solid var(--linha); border-radius: 12px; padding: 16px; display: grid; gap: 16px; min-width: 0; }
+.mesa h2 { font-size: 15px; margin: 0; font-weight: 700; }
+textarea { width: 100%; box-sizing: border-box; min-height: 84px; resize: vertical; font: inherit; color: var(--texto); background: var(--fundo-campo); border: 1px solid var(--linha); border-radius: 10px; padding: 10px 12px; }
+.compor { display: grid; gap: 8px; }
+.compor .linha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.trechoInfo { font-family: var(--mono); font-size: 12.5px; color: var(--apagado); }
+.lista { display: grid; gap: 8px; max-height: 560px; overflow: auto; padding-right: 2px; }
+.nota { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 10px 12px; border: 1px solid var(--linha); border-radius: 10px; background: #161819; }
+.nota.ativa { border-color: var(--lapis); }
+.nota .tempo { font-family: var(--mono); font-size: 12.5px; font-weight: 700; color: var(--lapis-texto); background: var(--lapis); border: 0; border-radius: 7px; padding: 4px 7px; height: fit-content; }
+.nota .corpo { min-width: 0; display: grid; gap: 4px; }
+.nota .quem { font-size: 12px; color: var(--apagado); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.nota .quem img { width: 18px; height: 18px; border-radius: 50%; }
+.nota .txt { white-space: pre-wrap; overflow-wrap: anywhere; }
+.nota .acoes button { padding: 3px 8px; font-size: 12px; }
+.decisao { display: grid; gap: 8px; }
+.decisao button[data-d="aprovado"][aria-pressed="true"] { background: #17331f; border-color: var(--ok); }
+.decisao button[data-d="ajustes"][aria-pressed="true"] { background: #36230f; border-color: var(--ajuste); }
+.decisao button[data-d="nova"][aria-pressed="true"] { background: #371715; border-color: var(--nova); }
+.decisoes { font-size: 13px; color: var(--apagado); display: grid; gap: 3px; }
+.estado { font-size: 12.5px; color: var(--apagado); min-height: 1.2em; }
+.vazioLista { color: var(--apagado); font-size: 13.5px; border: 1px dashed var(--linha); border-radius: 10px; padding: 14px; }
+.atalhos { font-size: 12px; color: var(--apagado); }
+kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--linha); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; background: var(--fundo-campo); }
+.acesso { display: grid; gap: 10px; background: #221b12; border: 1px solid #4a3a22; border-left: 3px solid var(--ajuste); border-radius: 10px; padding: 12px 14px; font-size: 13.5px; }
+.acesso[hidden] { display: none; }
+textarea.copia { min-height: 110px; font-family: var(--mono); font-size: 12px; }
+.nota.guardada { border-style: dashed; }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+
+<!-- preenchido pelo preparar.py -->
+<script id="config" type="application/json">{{CONFIG}}</script>
+
+<div class="casca">
+  <header class="topo">
+    <div>
+      <h1><span id="titulo"></span><span class="v" id="rotuloVersao"></span></h1>
+      <div class="sub"><span id="subtitulo"></span><span id="sepDrive"> · </span><a id="linkDrive" href="#" target="_blank" rel="noopener">assistir em qualidade cheia no Drive</a></div>
+    </div>
+    <div class="sub" id="quemSou"></div>
+  </header>
+  <div class="aviso" id="avisoVersao" hidden></div>
+
+  <div class="grade">
+    <section aria-label="Vídeo">
+      <div class="palco" id="palco">
+        <video id="video" playsinline preload="auto"></video>
+        <canvas id="tela"></canvas>
+        <div class="vazio" id="semVideo" hidden>Este navegador não conseguiu tocar o vídeo aqui. Use o link do Drive acima.</div>
+      </div>
+      <div class="controles">
+        <div class="linhaTempo">
+          <div class="marcas" id="marcas"></div>
+          <input type="range" id="barra" min="0" max="1000" value="0" step="1" aria-label="Posição no vídeo">
+        </div>
+        <div class="botoes">
+          <button id="bPlay" aria-label="Tocar ou pausar">▶︎ Tocar</button>
+          <button id="bVolta1" title="Voltar 1 quadro (←)">−1 q</button>
+          <button id="bVai1" title="Avançar 1 quadro (→)">+1 q</button>
+          <button id="bVolta" title="Voltar 1 s (Shift+←)">−1 s</button>
+          <button id="bVai" title="Avançar 1 s (Shift+→)">+1 s</button>
+          <span class="tc" id="tc">00:00.00 · q0</span>
+        </div>
+        <div class="ferr" role="group" aria-label="Desenho">
+          <span class="rotulo">Desenhar</span>
+          <button data-f="caneta" aria-pressed="true">Caneta</button>
+          <button data-f="circulo" aria-pressed="false">Círculo</button>
+          <button data-f="seta" aria-pressed="false">Seta</button>
+          <button data-f="ret" aria-pressed="false">Retângulo</button>
+          <button class="cor" data-c="#ff3b30" aria-pressed="true" style="background:#ff3b30" aria-label="Vermelho"></button>
+          <button class="cor" data-c="#ffd23f" aria-pressed="false" style="background:#ffd23f" aria-label="Amarelo"></button>
+          <button class="cor" data-c="#ffffff" aria-pressed="false" style="background:#ffffff" aria-label="Branco"></button>
+          <button class="cor" data-c="#3fd0ff" aria-pressed="false" style="background:#3fd0ff" aria-label="Azul"></button>
+          <button id="bDesfaz" title="Desfazer traço (⌘Z)">Desfazer</button>
+          <button id="bLimpa">Limpar</button>
+        </div>
+        <div class="atalhos"><kbd>espaço</kbd> toca · <kbd>←</kbd><kbd>→</kbd> quadro · <kbd>[</kbd> início e <kbd>]</kbd> fim do trecho · <kbd>Enter</kbd> envia a nota</div>
+      </div>
+    </section>
+
+    <section class="mesa" aria-label="Notas">
+      <div class="acesso" id="acesso" hidden>
+        <div id="acessoTexto"></div>
+        <div class="botoes">
+          <button id="bCopiar">Copiar minhas notas</button>
+          <button class="principal" id="bMandarGuardadas" hidden>Mandar para o artefato</button>
+        </div>
+        <textarea class="copia" id="copia" readonly hidden aria-label="Suas notas em texto"></textarea>
+      </div>
+
+      <div class="compor">
+        <h2>Comentar neste ponto</h2>
+        <textarea id="campo" placeholder="Pause no quadro, desenhe se quiser e escreva o que mudar."></textarea>
+        <div class="linha">
+          <span class="trechoInfo" id="trechoInfo">Ponto: 00:00.00</span>
+          <div class="botoes">
+            <button id="bIni" title="Marcar início do trecho ([)">[ início</button>
+            <button id="bFim" title="Marcar fim do trecho (])">fim ]</button>
+            <button class="principal" id="bEnviar" disabled>Comentar</button>
+          </div>
+        </div>
+        <div class="estado" id="estado"></div>
+      </div>
+
+      <div class="decisao">
+        <h2>Decisão desta versão</h2>
+        <div class="botoes">
+          <button data-d="aprovado" aria-pressed="false">Aprovado</button>
+          <button data-d="ajustes" aria-pressed="false">Com ajustes</button>
+          <button data-d="nova" aria-pressed="false">Nova versão</button>
+        </div>
+        <div class="decisoes" id="decisoes"></div>
+      </div>
+
+      <div>
+        <h2 style="margin-bottom:8px">Notas <span class="sub" id="contagem"></span></h2>
+        <div class="lista" id="lista">
+          <div class="vazioLista">Nenhuma nota ainda. Pause num quadro, escreva e envie: a nota aparece aqui com o tempo e quem escreveu.</div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
+<script>
+(() => {
+  const C = JSON.parse(document.getElementById("config").textContent);
+  const VERSAO = C.versao;
+  const VIDEO_URL = `${C.versao}/video.txt`; // vídeo em pedaços (HLS fMP4), publicados junto com a página
+  const FPS = C.fps || 30;
+  const $ = (id) => document.getElementById(id);
+  const video = $("video"), tela = $("tela"), ctx = tela.getContext("2d");
+
+  // ---------- cabeçalho
+  document.title = C.titulo;
+  $("titulo").textContent = C.titulo;
+  $("rotuloVersao").textContent = VERSAO;
+  $("subtitulo").textContent = C.subtitulo || "";
+  if (C.aviso) { $("avisoVersao").textContent = C.aviso; $("avisoVersao").hidden = false; }
+  if (C.drive) $("linkDrive").href = C.drive; else { $("linkDrive").hidden = true; $("sepDrive").hidden = true; }
+  if (C.largura && C.altura) {
+    document.documentElement.style.setProperty("--proporcao", `${C.largura} / ${C.altura}`);
+    document.body.classList.toggle("deitado", C.largura > C.altura);
+  }
+
+  // ---------- vídeo
+  if (window.Hls && Hls.isSupported()) { const hls = new Hls({maxBufferLength: 30}); hls.loadSource(VIDEO_URL); hls.attachMedia(video); }
+  else if (video.canPlayType("application/vnd.apple.mpegurl")) video.src = VIDEO_URL;
+  else $("semVideo").hidden = false;
+  const quadro = (t) => Math.round(t * FPS);
+  const fmt = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return `${String(m).padStart(2, "0")}:${s.toFixed(2).padStart(5, "0")}`; };
+  const irPara = (t) => { video.pause(); video.currentTime = Math.max(0, Math.min(video.duration || 0, t)); };
+  const passo = (n) => irPara(Math.round(video.currentTime * FPS + n) / FPS + 0.001);
+  $("bPlay").onclick = () => (video.paused ? video.play() : video.pause());
+  $("bVolta1").onclick = () => passo(-1); $("bVai1").onclick = () => passo(1);
+  $("bVolta").onclick = () => irPara(video.currentTime - 1); $("bVai").onclick = () => irPara(video.currentTime + 1);
+  video.addEventListener("play", () => { $("bPlay").textContent = "❚❚ Pausar"; tracos = []; mostrando = null; desenha(); marcaAtiva(); });
+  video.addEventListener("pause", () => { $("bPlay").textContent = "▶︎ Tocar"; });
+  const atualizaTempo = () => {
+    const t = video.currentTime || 0;
+    $("tc").textContent = `${fmt(t)} · q${quadro(t)}`;
+    if (video.duration) $("barra").value = Math.round((t / video.duration) * 1000);
+    if (trecho.ini == null && trecho.fim == null) $("trechoInfo").textContent = `Ponto: ${fmt(t)}`;
+  };
+  video.addEventListener("timeupdate", atualizaTempo); video.addEventListener("seeked", atualizaTempo);
+  video.addEventListener("loadedmetadata", () => { ajustaTela(); atualizaTempo(); renderMarcas(); });
+  $("barra").addEventListener("input", (e) => { if (video.duration) irPara((e.target.value / 1000) * video.duration); });
+
+  // ---------- desenho (coordenadas 0..1)
+  let ferramenta = "caneta", cor = "#ff3b30", tracos = [], atual = null, mostrando = null;
+  const ajustaTela = () => { const r = tela.getBoundingClientRect(), d = window.devicePixelRatio || 1; tela.width = r.width * d; tela.height = r.height * d; desenha(); };
+  new ResizeObserver(ajustaTela).observe(tela);
+  document.querySelectorAll("[data-f]").forEach((b) => b.onclick = () => { ferramenta = b.dataset.f; document.querySelectorAll("[data-f]").forEach((x) => x.setAttribute("aria-pressed", x === b)); });
+  document.querySelectorAll("[data-c]").forEach((b) => b.onclick = () => { cor = b.dataset.c; document.querySelectorAll("[data-c]").forEach((x) => x.setAttribute("aria-pressed", x === b)); });
+  const pos = (e) => { const r = tela.getBoundingClientRect(); return [+((e.clientX - r.left) / r.width).toFixed(4), +((e.clientY - r.top) / r.height).toFixed(4)]; };
+  tela.addEventListener("pointerdown", (e) => { video.pause(); mostrando = null; tela.setPointerCapture(e.pointerId); atual = {f: ferramenta, c: cor, p: [pos(e)]}; });
+  tela.addEventListener("pointermove", (e) => { if (!atual) return; const p = pos(e); if (atual.f === "caneta") atual.p.push(p); else atual.p[1] = p; desenha(); });
+  tela.addEventListener("pointerup", () => { if (!atual) return; if (atual.p.length > 1) tracos.push(simplifica(atual)); atual = null; desenha(); atualizaEnviar(); });
+  const simplifica = (t) => { if (t.f !== "caneta" || t.p.length < 80) return t; const k = Math.ceil(t.p.length / 80); return {...t, p: t.p.filter((_, i) => i % k === 0 || i === t.p.length - 1)}; };
+  const umTraco = (t) => {
+    const W = tela.width, H = tela.height, d = window.devicePixelRatio || 1;
+    ctx.strokeStyle = t.c; ctx.lineWidth = 4 * d; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    const P = t.p.map(([x, y]) => [x * W, y * H]); if (P.length < 2) return;
+    ctx.beginPath();
+    if (t.f === "caneta") { ctx.moveTo(...P[0]); P.slice(1).forEach((q) => ctx.lineTo(...q)); }
+    else if (t.f === "ret") { ctx.rect(P[0][0], P[0][1], P[1][0] - P[0][0], P[1][1] - P[0][1]); }
+    else if (t.f === "circulo") { ctx.ellipse((P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2, Math.abs(P[1][0] - P[0][0]) / 2, Math.abs(P[1][1] - P[0][1]) / 2, 0, 0, Math.PI * 2); }
+    else if (t.f === "seta") { const [a, b] = P, ang = Math.atan2(b[1] - a[1], b[0] - a[0]), L = 18 * d; ctx.moveTo(...a); ctx.lineTo(...b); ctx.moveTo(...b); ctx.lineTo(b[0] - L * Math.cos(ang - 0.45), b[1] - L * Math.sin(ang - 0.45)); ctx.moveTo(...b); ctx.lineTo(b[0] - L * Math.cos(ang + 0.45), b[1] - L * Math.sin(ang + 0.45)); }
+    ctx.stroke();
+  };
+  const desenha = () => { ctx.clearRect(0, 0, tela.width, tela.height); (mostrando || tracos).forEach(umTraco); if (atual) umTraco(atual); };
+  $("bDesfaz").onclick = () => { tracos.pop(); desenha(); };
+  $("bLimpa").onclick = () => { tracos = []; mostrando = null; desenha(); };
+
+  // ---------- trecho
+  const trecho = {ini: null, fim: null};
+  const mostraTrecho = () => { $("trechoInfo").textContent = trecho.ini != null ? `Trecho: ${fmt(trecho.ini)} → ${trecho.fim != null ? fmt(trecho.fim) : "…"}` : `Ponto: ${fmt(video.currentTime || 0)}`; };
+  $("bIni").onclick = () => { trecho.ini = video.currentTime; if (trecho.fim != null && trecho.fim <= trecho.ini) trecho.fim = null; mostraTrecho(); };
+  $("bFim").onclick = () => { if (trecho.ini == null) trecho.ini = Math.max(0, video.currentTime - 1); trecho.fim = Math.max(trecho.ini + 0.1, video.currentTime); mostraTrecho(); };
+
+  // ---------- notas (cada pessoa grava o próprio documento em rev/<id>; todos leem todos)
+  // Quem não pode gravar no artefato (só leitura, convidado de fora sem acesso de Editor, sem conta) escreve do mesmo jeito:
+  // a nota fica guardada neste navegador e sai pelo "Copiar minhas notas". Nada do que a pessoa escreve se perde.
+  let db = null, user = null, meuId = null, meuNome = "", meuDoc = {comentarios: [], decisoes: {}}, todos = [], perfis = {};
+  let modo = "esperando", carregou = false; // "artefato": grava em rev/<id> · "rascunho": guarda neste navegador
+  const CHAVE = `revisao-remota:${VERSAO}`;
+  const leRascunho = () => { try { const r = JSON.parse(localStorage.getItem(CHAVE)); if (r && Array.isArray(r.comentarios)) return r; } catch (_) {} return {comentarios: [], decisao: null}; };
+  let rascunho = leRascunho();
+  const guardaRascunho = () => { try { localStorage.setItem(CHAVE, JSON.stringify(rascunho)); return true; } catch (_) { return false; } };
+  const NOMES = {aprovado: "Aprovado", ajustes: "Com ajustes", nova: "Nova versão"};
+  const campo = $("campo");
+  const atualizaEnviar = () => { $("bEnviar").disabled = !campo.value.trim() || !(modo === "rascunho" || (modo === "artefato" && carregou)); };
+  campo.addEventListener("input", atualizaEnviar);
+  campo.addEventListener("focus", () => video.pause());
+  campo.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); if (!$("bEnviar").disabled) $("bEnviar").click(); } });
+  const estado = (m) => { $("estado").textContent = m; };
+  // "ok" · "recusado" (o artefato não deixa esta pessoa gravar) · "grande" (passa dos 256 KiB de um documento) · "falhou" (passageiro)
+  const salvar = async (doc) => {
+    const corpo = {comentarios: doc.comentarios, decisoes: doc.decisoes || {}, atualizado: Date.now()};
+    if (new Blob([JSON.stringify(corpo)]).size > 250000) return "grande";
+    try { await db.doc(`rev/${meuId}`).set(corpo); meuDoc = {comentarios: corpo.comentarios, decisoes: corpo.decisoes}; return "ok"; }
+    catch (e) { return ["invalid_argument", "not_granted", "revoked", "capability_disabled", "capability_removed", "transform_error"].includes(e && e.code) ? "recusado" : "falhou"; }
+  };
+  const AVISOS = {
+    leitor: ["Neste link o seu acesso é só de leitura, então as notas não ficam no artefato.", "Para elas irem direto, peça a quem te mandou o link um convite pelo seu e-mail com acesso de Editor e recarregue a página."],
+    recusado: ["O artefato não aceitou a nota: neste link o seu acesso é só de leitura.", "Para as notas irem direto, peça a quem te mandou o link um convite pelo seu e-mail com acesso de Editor e recarregue a página."],
+    semConta: ["Sem entrar numa conta Claude, as notas não ficam no artefato.", "Para ver as notas dos outros e salvar as suas aqui, entre na sua conta e recarregue a página."],
+  };
+  const leitura = (motivo) => {
+    modo = "rascunho"; const [ini, fim] = AVISOS[motivo];
+    $("acessoTexto").textContent = `${ini} Pode seguir: cada nota fica guardada neste navegador e, no fim, “Copiar minhas notas” leva tudo para uma mensagem a quem te mandou o link. ${fim}`;
+    $("acesso").hidden = false; $("bMandarGuardadas").hidden = true; $("bEnviar").textContent = "Guardar nota";
+    campo.placeholder = "Pause no quadro, desenhe se quiser e escreva. A nota fica guardada neste navegador.";
+    marcaDecisao(); renderLista(); atualizaEnviar();
+  };
+  // Notas guardadas numa visita em que o artefato não aceitava (e agora aceita): oferece mandar.
+  const mostraAcesso = () => {
+    if (modo !== "artefato") return;
+    const k = rascunho.comentarios.length, tem = k > 0 || !!rascunho.decisao;
+    $("acesso").hidden = !(tem && carregou); $("bMandarGuardadas").hidden = false;
+    if (tem) $("acessoTexto").textContent = `${k === 1 ? "1 nota guardada" : k ? `${k} notas guardadas` : "Uma decisão guardada"} neste navegador, de quando o artefato não aceitava as suas notas. Agora dá para mandar.`;
+  };
+  const guardaNota = (c) => { rascunho = {...rascunho, comentarios: [...rascunho.comentarios, c]}; return guardaRascunho(); };
+  const limpaCompor = () => { campo.value = ""; tracos = []; trecho.ini = trecho.fim = null; mostraTrecho(); desenha(); };
+  $("bEnviar").onclick = async () => {
+    const txt = campo.value.trim(); if (!txt) return;
+    const t = trecho.ini != null ? trecho.ini : video.currentTime;
+    const c = {id: `c${Date.now().toString(36)}`, versao: VERSAO, t: +t.toFixed(3), q: quadro(t), t_fim: trecho.fim != null ? +trecho.fim.toFixed(3) : null, texto: txt, desenho: tracos.slice(), criado: Date.now()};
+    if (modo === "rascunho") { const ok = guardaNota(c); limpaCompor(); renderLista(); estado(ok ? "Nota guardada neste navegador." : "Nota guardada até fechar esta página (o navegador não deixa guardar mais que isso)."); atualizaEnviar(); return; }
+    $("bEnviar").disabled = true; estado("Salvando…");
+    const r = await salvar({...meuDoc, comentarios: [...meuDoc.comentarios, c]});
+    if (r === "ok") { limpaCompor(); estado("Nota salva."); }
+    else if (r === "recusado") { guardaNota(c); limpaCompor(); leitura("recusado"); estado("A nota ficou guardada neste navegador."); }
+    else if (r === "grande") estado("Suas notas passaram do tamanho que o artefato guarda (muito desenho). Limpe o desenho desta e envie de novo.");
+    else estado("Não deu para salvar agora. Tente de novo em instantes.");
+    atualizaEnviar();
+  };
+  document.querySelectorAll("[data-d]").forEach((b) => b.onclick = async () => {
+    const d = {d: b.dataset.d, em: Date.now()};
+    if (modo === "rascunho") { rascunho = {...rascunho, decisao: d}; guardaRascunho(); marcaDecisao(); renderLista(); estado("Decisão guardada neste navegador."); return; }
+    if (modo !== "artefato" || !carregou) return;
+    const r = await salvar({...meuDoc, decisoes: {...(meuDoc.decisoes || {}), [VERSAO]: d}});
+    if (r === "ok") { marcaDecisao(); estado("Decisão registrada."); }
+    else if (r === "recusado") { rascunho = {...rascunho, decisao: d}; guardaRascunho(); leitura("recusado"); estado("A decisão ficou guardada neste navegador."); }
+    else estado("Não deu para salvar agora. Tente de novo em instantes.");
+  });
+  const marcaDecisao = () => { const d = modo === "rascunho" ? rascunho.decisao?.d : meuDoc.decisoes?.[VERSAO]?.d; document.querySelectorAll("[data-d]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.d === d)); };
+  const textoNotas = () => {
+    const L = [`${C.titulo} · ${VERSAO}`, meuNome ? `Notas de ${meuNome}` : "Minhas notas", ""];
+    [...rascunho.comentarios].sort((a, b) => a.t - b.t || a.criado - b.criado).forEach((n) => L.push(`${n.t_fim != null ? `${fmt(n.t)}–${fmt(n.t_fim)}` : fmt(n.t)} (q${n.q}) ${n.texto}${(n.desenho || []).length ? " [com desenho no quadro]" : ""}`));
+    if (rascunho.decisao) L.push("", `Decisão: ${NOMES[rascunho.decisao.d] || rascunho.decisao.d}`);
+    return L.join("\n");
+  };
+  $("bCopiar").onclick = async () => {
+    if (!rascunho.comentarios.length && !rascunho.decisao) { estado("Ainda não há nota guardada para copiar."); return; }
+    const txt = textoNotas(), cx = $("copia"); cx.value = txt; cx.hidden = false; cx.focus(); cx.select();
+    let ok = false;
+    try { await navigator.clipboard.writeText(txt); ok = true; } catch (_) { try { ok = document.execCommand("copy"); } catch (_) {} }
+    estado(ok ? "Notas copiadas. Cole numa mensagem para quem te mandou o link." : "As notas estão selecionadas no quadro acima: copie com ⌘C ou Ctrl+C.");
+  };
+  $("bMandarGuardadas").onclick = async () => {
+    if (modo !== "artefato" || !carregou) return;
+    const b = $("bMandarGuardadas"); b.disabled = true; estado("Mandando as notas guardadas…");
+    const r = await salvar({comentarios: [...meuDoc.comentarios, ...rascunho.comentarios], decisoes: rascunho.decisao ? {...(meuDoc.decisoes || {}), [VERSAO]: rascunho.decisao} : meuDoc.decisoes});
+    b.disabled = false;
+    if (r === "ok") { rascunho = {comentarios: [], decisao: null}; guardaRascunho(); $("acesso").hidden = true; $("copia").hidden = true; marcaDecisao(); renderLista(); estado("As notas guardadas foram para o artefato."); }
+    else if (r === "recusado") leitura("recusado");
+    else estado("Não deu para mandar agora. Tente de novo em instantes.");
+  };
+
+  const nomeDe = (id) => (perfis[id] && perfis[id].name) || "Alguém";
+  const notasDaVersao = () => [
+    ...todos.flatMap((p) => (p.comentarios || []).filter((c) => c.versao === VERSAO).map((c) => ({...c, autor: p.id}))),
+    ...rascunho.comentarios.filter((c) => c.versao === VERSAO).map((c) => ({...c, autor: meuId, guardada: true})),
+  ];
+  const renderLista = () => {
+    const notas = notasDaVersao().sort((a, b) => a.t - b.t || a.criado - b.criado);
+    $("contagem").textContent = notas.length ? `· ${notas.length}` : "";
+    const L = $("lista"); L.replaceChildren();
+    if (!notas.length) { const v = document.createElement("div"); v.className = "vazioLista"; v.textContent = "Nenhuma nota ainda. Pause num quadro, escreva e envie: a nota aparece aqui com o tempo e quem escreveu."; L.append(v); }
+    notas.forEach((n) => {
+      const el = document.createElement("div"); el.className = n.guardada ? "nota guardada" : "nota"; el.dataset.id = n.id;
+      const tb = document.createElement("button"); tb.className = "tempo"; tb.textContent = n.t_fim != null ? `${fmt(n.t)}–${fmt(n.t_fim)}` : fmt(n.t);
+      tb.onclick = () => { irPara(n.t + 0.001); mostrando = n.desenho || []; desenha(); marcaAtiva(n.id); };
+      const corpo = document.createElement("div"); corpo.className = "corpo";
+      const quem = document.createElement("div"); quem.className = "quem";
+      const av = document.createElement("img"); av.alt = ""; if (!n.guardada && perfis[n.autor]?.avatarUrl) av.src = perfis[n.autor].avatarUrl; else av.hidden = true;
+      const nm = document.createElement("span"); nm.textContent = `${n.guardada ? meuNome || "Você" : nomeDe(n.autor)} · q${n.q}${(n.desenho || []).length ? " · com desenho" : ""}${n.guardada ? " · guardada neste navegador" : ""}`;
+      quem.append(av, nm);
+      const tx = document.createElement("div"); tx.className = "txt"; tx.textContent = n.texto;
+      corpo.append(quem, tx);
+      if (n.guardada || (n.autor === meuId && modo === "artefato")) {
+        const ac = document.createElement("div"); ac.className = "acoes"; const del = document.createElement("button"); del.textContent = "Apagar";
+        del.onclick = async () => {
+          if (del.dataset.conf !== "1") { del.dataset.conf = "1"; del.textContent = "Confirmar apagar"; setTimeout(() => { del.dataset.conf = ""; del.textContent = "Apagar"; }, 3000); return; }
+          if (n.guardada) { rascunho = {...rascunho, comentarios: rascunho.comentarios.filter((c) => c.id !== n.id)}; guardaRascunho(); renderLista(); mostraAcesso(); estado("Nota apagada."); return; }
+          const r = await salvar({...meuDoc, comentarios: meuDoc.comentarios.filter((c) => c.id !== n.id)});
+          estado(r === "ok" ? "Nota apagada." : "Não deu para apagar agora. Tente de novo em instantes.");
+        };
+        ac.append(del); corpo.append(ac);
+      }
+      el.append(tb, corpo); L.append(el);
+    });
+    renderMarcas();
+    const dec = todos.map((p) => ({id: p.id, d: p.decisoes?.[VERSAO]?.d})).filter((x) => x.d).map((x) => `${nomeDe(x.id)}: ${NOMES[x.d] || x.d}`);
+    if (modo === "rascunho" && rascunho.decisao) dec.push(`${meuNome || "Você"} (guardada neste navegador): ${NOMES[rascunho.decisao.d] || rascunho.decisao.d}`);
+    $("decisoes").replaceChildren(...dec.map((t) => { const s = document.createElement("span"); s.textContent = t; return s; }));
+  };
+  const marcaAtiva = (id) => document.querySelectorAll(".nota").forEach((x) => x.classList.toggle("ativa", x.dataset.id === id));
+  const renderMarcas = () => {
+    const M = $("marcas"); M.replaceChildren(); const D = video.duration; if (!D) return;
+    notasDaVersao().forEach((c) => {
+      const i = document.createElement("i"); i.style.left = `${(c.t / D) * 100}%`;
+      if (c.t_fim != null) { i.className = "trecho"; i.style.width = `${((c.t_fim - c.t) / D) * 100}%`; }
+      M.append(i);
+    });
+  };
+
+  // ---------- atalhos
+  document.addEventListener("keydown", (e) => {
+    if (e.target === campo) return;
+    if (e.key === " ") { e.preventDefault(); $("bPlay").click(); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); e.shiftKey ? irPara(video.currentTime - 1) : passo(-1); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); e.shiftKey ? irPara(video.currentTime + 1) : passo(1); }
+    else if (e.key === "[") $("bIni").click(); else if (e.key === "]") $("bFim").click();
+    else if ((e.metaKey || e.ctrlKey) && e.key === "z") { e.preventDefault(); $("bDesfaz").click(); }
+  });
+
+  // ---------- capacidades
+  renderLista();
+  (async () => {
+    try {
+      user = await claude.use("user"); db = await claude.use("db");
+      if (user) { meuId = await user.id(); meuNome = ((await user.me?.()) || {}).name || ""; if (meuNome) $("quemSou").textContent = `Você: ${meuNome}`; }
+      if (!db) leitura("semConta");
+      else if (!user || !meuId) leitura("leitor");
+      else {
+        // can() diz false para quem só lê e não diz nada (null) para quem é de fora da organização. Aí decide o canEdit: de fora,
+        // só grava o Editor convidado pelo e-mail, e só enquanto o artefato não tem link público; Colaborador, Comentador e Leitor só leem.
+        const pode = await user.can?.("data.write");
+        const deFora = pode == null && !(await user.canEdit?.()) && !!(await user.profiles([meuId]))[meuId]?.guest;
+        if (pode === false || deFora) leitura("leitor"); else modo = "artefato";
+      }
+      if (db) db.collection("rev").onSnapshot(async (snap) => {
+        todos = snap.docs.map((d) => ({id: d.id, ...(d.data() || {})}));
+        const mine = todos.find((p) => p.id === meuId); if (mine) meuDoc = {comentarios: mine.comentarios || [], decisoes: mine.decisoes || {}};
+        carregou = true; marcaDecisao();
+        const ids = [...new Set(todos.map((p) => p.id))];
+        try { perfis = ids.length && user ? await user.profiles(ids) : {}; } catch (_) { perfis = {}; }
+        renderLista(); mostraAcesso(); atualizaEnviar();
+      }, () => estado("Sem conexão com as notas agora; elas voltam sozinhas."));
+      atualizaEnviar();
+    } catch (_) { if (modo !== "rascunho") leitura(db ? "leitor" : "semConta"); }
+  })();
+})();
+</script>

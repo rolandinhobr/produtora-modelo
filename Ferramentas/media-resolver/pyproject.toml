@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "editorial-media-resolver"
+version = "0.1.0"
+description = "Local authorized-source acquisition, shared cache and editorial clipping"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+media-resolver = "media_resolver.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["media_resolver*"]

@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "revisao",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["__CAMINHO_DO_SERVER__", "--port", "8765"],
+      "port": 8765
+    }
+  ]
+}

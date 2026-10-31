@@ -1,0 +1,7 @@
+#!/bin/bash
+# Roda um script com o Python da pasta (.ferramentas/venv, criado pelo instalar.sh); sem ele, o python3 do sistema.
+# Uso: Ferramentas/caixa/py <script.py> [argumentos]
+RAIZ="$(cd "$(dirname "$0")/../.." && pwd)"
+PY="$RAIZ/.ferramentas/venv/bin/python"
+[ -x "$PY" ] || PY="$(command -v python3)"
+exec "$PY" "$@"

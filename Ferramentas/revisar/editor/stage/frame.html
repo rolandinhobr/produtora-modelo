@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>frame</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}</style>
+<div id="stage"></div>
+<script type="module">
+// Super Parallax's frame page: one scene, rendered at time t. Renders, the layer inspector and the editor's live
+// stage all load it. ?scene=<URL of the scene module> [&css=<a.css,b.css>] [&t=0], plus the scene's own query keys,
+// which the scene reads from location.search. Image layers resolve against the scene module's folder.
+import { mount, overrides, layerName } from './stage.js';
+const q = new URLSearchParams(location.search);
+await Promise.all((q.get('css') || '').split(',').filter(Boolean).map((href) => new Promise((done) => {
+  const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; l.onload = l.onerror = done; document.head.append(l);
+})));
+const url = new URL(q.get('scene'), location.href);
+const scene = (await import(url.href)).default;
+const base = new URL('./', url);
+const s = mount(document.getElementById('stage'), scene, base, overrides(location.search));
+await s.ready;
+window.renderAt = (t) => { s.render(t); return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); };
+window.sceneInfo = { duration: scene.duration || 10, fps: scene.fps || 24, background: scene.background || '#000' };
+window.describeAt = (t) => s.describe(t);
+window.setOverrides = (search) => s.setReframe(overrides(search).frame);   // live framing (the editor's drag)
+// for the editor: every layer back to front (hidden ones too), so it can offer them to switch off
+window.layerInfo = scene.layers.map((L) => ({ name: layerName(L, base), z: L.z ?? 1, screen: !!L.screen,
+  kind: L.draw ? 'draw' : L.html !== undefined ? 'html' : 'image', src: L.src ? new URL(L.src, base).href : null }));
+await window.renderAt(Number(q.get('t') || 0));
+window.__ready = true;
+</script>

@@ -1,0 +1,10 @@
+#!/bin/sh
+# Launcher: Python 3.9+, no install step. Symlink this file anywhere on PATH.
+SELF="$0"
+while [ -L "$SELF" ]; do
+  LINK="$(readlink "$SELF")"
+  case "$LINK" in /*) SELF="$LINK" ;; *) SELF="$(dirname "$SELF")/$LINK" ;; esac
+done
+ROOT="$(cd "$(dirname "$SELF")/.." && pwd)"
+PY="${SUPER_PARALLAX_PYTHON:-$(command -v python3)}"
+PYTHONPATH="$ROOT${PYTHONPATH:+:$PYTHONPATH}" exec "$PY" -m super_parallax "$@"

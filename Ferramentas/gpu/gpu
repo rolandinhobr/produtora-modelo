@@ -1,0 +1,8 @@
+#!/bin/bash
+# Render na GPU (ver SKILL.md e GPU.md). Roda com o Python da pasta (.ferramentas/venv); sem ele, o python3 do sistema.
+# Uso: Ferramentas/gpu/gpu sondar|decode|encode|textura|shader|validar ...
+AQUI="$(cd "$(dirname "$0")" && pwd -P)"
+RAIZ="$(cd "$AQUI/../.." && pwd)"
+PY="$RAIZ/.ferramentas/venv/bin/python"
+[ -x "$PY" ] || PY="$(command -v python3)"
+exec "$PY" "$AQUI/gpu.py" "$@"

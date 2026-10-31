@@ -1,0 +1,28 @@
+#!/bin/bash
+# Motor do HyperFrames da produtora: instalado, com o Chrome de render, a configuração, as fontes e a mídia dentro da
+# pasta (.ferramentas/). Só o motor: blocos, cenas-modelo e estilos prontos dependem do pedido (CAIXA.md).
+# Uso: Ferramentas/caixa/hyperframes <comando> [opções]
+RAIZ="$(cd "$(dirname "$0")/../.." && pwd)"
+F="$RAIZ/.ferramentas"
+BIN="$F/node/node_modules/.bin/hyperframes"
+[ -x "$BIN" ] || { echo "motor do HyperFrames não instalado: rode Ferramentas/caixa/instalar.sh" >&2; exit 1; }
+CHROME="$(find "$F/chrome" -type f -name chrome-headless-shell -perm -u+x 2>/dev/null | head -1)"
+[ -n "$CHROME" ] && export HYPERFRAMES_BROWSER_PATH="$CHROME"
+export HEYGEN_CONFIG_DIR="$F/hyperframes/config"
+export HYPERFRAMES_MEDIA_HOME="$F/hyperframes/media"
+export HYPERFRAMES_FONT_CACHE_DIR="$F/hyperframes/fontes"
+export XDG_STATE_HOME="$F/hyperframes/estado"
+# nunca instala as skills de IA do HyperFrames (é delas que vêm os estilos prontos) e não manda telemetria
+export HYPERFRAMES_SKIP_SKILLS=1 HYPERFRAMES_NO_TELEMETRY=1 DO_NOT_TRACK=1
+if [ "$1" = "init" ]; then
+  # o init escreve um CLAUDE.md e um AGENTS.md mandando usar as skills e os fluxos prontos do HyperFrames:
+  # na produtora a composição é escrita para a peça, então esses dois saem
+  "$BIN" "$@"; status=$?
+  nome=""; for a in "${@:2}"; do case "$a" in -*) ;; *) nome="$a"; break ;; esac; done
+  for f in CLAUDE.md AGENTS.md; do
+    alvo="${nome:-.}/$f"
+    grep -q "HyperFrames Composition Project" "$alvo" 2>/dev/null && rm -f "$alvo"
+  done
+  exit $status
+fi
+exec "$BIN" "$@"

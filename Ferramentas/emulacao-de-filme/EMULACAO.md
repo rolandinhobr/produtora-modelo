@@ -28,8 +28,8 @@ a pasta do Mac.
 
 | Arquivo | Look | Situação |
 |---|---|---|
-| `osmo_500t_slog3-sgamut3.cube` | Vision3 500T: interior com janela, quente e denso | usado na publi Intel |
-| `osmo_cinema_slog3-sgamut3.cube` | commercial · cinema: limpo, preto denso | 2º lugar na publi Intel |
+| `osmo_500t_slog3-sgamut3.cube` | Vision3 500T: interior com janela, quente e denso | usado numa publi |
+| `osmo_cinema_slog3-sgamut3.cube` | commercial · cinema: limpo, preto denso | segunda opção numa publi |
 | `osmo_250d_slog3-sgamut3.cube` | Vision3 250D: luz do dia, mais claro e amarelo | não usado |
 | `osmo_beauty_slog3-sgamut3.cube` | commercial · beauty: pele suave | não usado |
 | `osmo_warm-print_slog3-sgamut3.cube` | 35mm print · warm print: bem quente | não usado |

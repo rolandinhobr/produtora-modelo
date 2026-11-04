@@ -8,7 +8,7 @@ description: Revisão de vídeo para mandar a quem está longe (cliente, equipe)
 `<remoto>` = o diretório real desta skill (`cd "<diretório base da skill>" && pwd -P`), que fica em
 `Ferramentas/revisar-remoto/` da produtora:
 - `pagina.html`: o modelo da página (o mesmo jeito do /revisar: desenho sobre o quadro, trecho com início e fim,
-  decisão por versão). Visual neutro, sem marca de cliente.
+  decisão por versão, velocidade de 0,5× a 2× com as teclas < e >). Visual neutro, sem marca de cliente.
 - `preparar.py`: corta o vídeo em pedaços (HLS fMP4), ajusta a qualidade para caber no artefato, copia o original
   para o Drive e monta a página.
 - `ler_notas.py`: transforma as notas gravadas no artefato em resumo e stills com o desenho.

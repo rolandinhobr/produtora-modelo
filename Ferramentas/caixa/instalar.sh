@@ -29,7 +29,7 @@ else pacotes="$pacotes faster-whisper"; fi
 "$VENV/bin/python" -m pip install --quiet --upgrade $pacotes
 
 echo "== Motor do HyperFrames ($RAIZ/.ferramentas/node)"
-npm install --prefix "$RAIZ/.ferramentas/node" --no-audit --no-fund --loglevel=error hyperframes@0.8.136
+npm install --prefix "$RAIZ/.ferramentas/node" --no-audit --no-fund --loglevel=error hyperframes@0.9.13
 # o Chrome de render vai para dentro da pasta (sem isso o motor baixaria em ~/.cache)
 "$RAIZ/.ferramentas/node/node_modules/.bin/browsers" install chrome-headless-shell@152.0.7977.30 \
   --path "$RAIZ/.ferramentas/chrome" >/dev/null

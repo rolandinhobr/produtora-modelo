@@ -1,0 +1,86 @@
+{
+ "herda": "canudos-mundo.json",
+ "inscricoes": [
+  {
+   "tipo": "chao",
+   "texto": "10.000",
+   "sub": "SOLDADOS",
+   "pos": [
+    0,
+    -15
+   ],
+   "largura": 30,
+   "rot": 0
+  },
+  {
+   "tipo": "placa",
+   "imagem": "../../../.ferramentas/motor-ascii/teste/conselheiro_revista_ilustrada.jpg",
+   "pos": [
+    -18,
+    -47
+   ],
+   "largura": 15,
+   "rot": 18,
+   "inclinacao": 18,
+   "elevacao": 1.2,
+   "recorte": [
+    0.22,
+    0.03,
+    0.68,
+    0.56
+   ],
+   "contraste": 2.0,
+   "brilho": 0.72
+  }
+ ],
+ "tiltshift": {
+  "forca": 2,
+  "centro": 0.45,
+  "faixa": 0.34,
+  "suave": 0.3
+ },
+ "camera": {
+  "fov": 30,
+  "chaves": [
+   {
+    "t": 0,
+    "pos": [
+     -10,
+     34,
+     -1
+    ],
+    "alvo": [
+     -17,
+     5,
+     -42
+    ]
+   },
+   {
+    "t": 3.5,
+    "pos": [
+     -1,
+     32,
+     -5
+    ],
+    "alvo": [
+     -16,
+     5.5,
+     -43
+    ]
+   },
+   {
+    "t": 5,
+    "pos": [
+     0,
+     31.5,
+     -6
+    ],
+    "alvo": [
+     -16,
+     5.5,
+     -43
+    ]
+   }
+  ]
+ }
+}

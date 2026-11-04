@@ -99,8 +99,10 @@ def main():
             print("preparar: Google Drive do Mac não encontrado; sem cópia cheia", file=sys.stderr)
 
     # 2. qualidade pelo orçamento: cabe em alvo-mb e em ~230 pedaços
-    kbps = max(600, min(4500, a.alvo_mb * 8 * 1000 / i["dur"] - 128))
-    curto = 1080 if kbps >= 3000 else 720 if kbps >= 1200 else 540
+    # vídeo longo (episódio de 1h30) não cabia com o piso de 600 kbps: o artefato aceita 256 MB por versão (EP08, 04/11)
+    audio_k = 128 if a.alvo_mb * 8 * 1000 / i["dur"] >= 900 else 64
+    kbps = max(220, min(4500, a.alvo_mb * 8 * 1000 / i["dur"] - audio_k))
+    curto = 1080 if kbps >= 3000 else 720 if kbps >= 1200 else 540 if kbps >= 550 else 360
     curto = min(curto, min(i["w"], i["h"]))
     escala = f"scale={curto}:-2" if i["w"] < i["h"] else f"scale=-2:{curto}"
     seg = max(2, math.ceil(i["dur"] / 230))
@@ -112,7 +114,7 @@ def main():
     cmd = [ferramenta("ffmpeg"), "-hide_banner", "-loglevel", "error", "-y", "-i", video,
            "-vf", f"{escala},format=yuv420p", *codec, "-profile:v", "high",
            "-force_key_frames", f"expr:gte(t,n_forced*{seg})",
-           "-c:a", "aac", "-b:a", "128k", "-ac", "2",
+           "-c:a", "aac", "-b:a", f"{audio_k}k", "-ac", "2",
            "-f", "hls", "-hls_time", str(seg), "-hls_playlist_type", "vod", "-hls_segment_type", "fmp4",
            "-hls_fmp4_init_filename", "init.mp4", "-hls_segment_filename", os.path.join(pasta, "seg_%03d.mp4"),
            os.path.join(pasta, "video.m3u8")]

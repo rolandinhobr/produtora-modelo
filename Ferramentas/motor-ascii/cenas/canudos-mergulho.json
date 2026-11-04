@@ -1,0 +1,38 @@
+{
+ "herda": "canudos-mundo.json",
+ "duracao": 6,
+ "textura": {
+  "ativo": true,
+  "perto": 5,
+  "longe": 18
+ },
+ "camera": {
+  "fov": 30,
+  "mergulho": {
+   "de": {
+    "pos": [
+     40.8,
+     52,
+     25.1
+    ],
+    "alvo": [
+     2,
+     0,
+     -18
+    ]
+   },
+   "ate": {
+    "exercito": 0,
+    "fileira": 30,
+    "atras": -5.5,
+    "lado": 3.2,
+    "altura": 3.4,
+    "frente": -3.0,
+    "fov": 36
+   },
+   "inicio": 0.6,
+   "fim": 5.2,
+   "arco": 4
+  }
+ }
+}

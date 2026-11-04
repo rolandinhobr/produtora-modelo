@@ -1,0 +1,10 @@
+{
+ "herda": "canudos-mundo.json",
+ "tema": "campo",
+ "semente": 42,
+ "mundo": { "arraial": null, "morros": [] },
+ "inscricoes": [],
+ "exercitos": [],
+ "povo": [ { "area": [-8, -15, 30], "n": 25, "roupa": ["#3fa0b8", "#c04080", "#e0c040"], "chapeuCor": ["#e8d070"] } ],
+ "camera": { "fov": 30, "orbita": { "centro": [-8, 5], "raio": 50, "altura": 44, "de": 10, "ate": 0 } }
+}

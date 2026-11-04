@@ -30,6 +30,11 @@ específico de um projeto vai para a `documentação/` do projeto, nunca aqui.
 - **Thumb sem valor escuro.** Thumb com todas as cores no mesmo valor some no feed, por mais bonita que seja a paleta.
   Antes de mostrar, veja a thumb em cinza e a 168 px de largura: o objeto e o título têm de saltar do fundo. (lição de
   casa 2026-10-30, kit da identidade do Dentro da Gaveta)
+- **Imitar à parte o estilo que o projeto já tem numa ferramenta.** Peça de marca de projeto com estilo próprio num
+  motor ou ferramenta (o traço do filme, o motor de pixel) sai dessa ferramenta: a imitação feita à parte vira "outra
+  mão".
+- **Avatar testado em versões desenhadas pequenas.** A plataforma recebe um arquivo só e reduz sozinha: teste
+  reduzindo o arquivo enviado (800 → 176, 88, 48, em BICUBIC).
 - **Propor processo físico sem o dono pedir** (pintar, escanear, fotografar à mão): a arte da casa é digital ou foto.
 - **Contornar o gerador.** Gerador de peça que recusa o que fere as regras não se contorna: exceção só por decisão do
   o dono, aplicada àqueles arquivos e registrada no relatório. Flag de forçar é só para teste.

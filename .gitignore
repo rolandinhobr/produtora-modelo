@@ -71,3 +71,6 @@ __pycache__/
 # acervo de referências: de cada máquina (as pastas acervo/, .lixeira/ e .eventos/ já caem na regra dos projetos)
 /Referências/pastas.json
 /Referências/.selecao.json
+
+# Atendimento: a Secretária Robótica (caixas de e-mail, banco, voz, servidor) é de cada máquina e fica fora do Git
+/Atendimento/Secretária Robótica/

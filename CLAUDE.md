@@ -18,6 +18,7 @@ mensagem trazia um pedido, ele fica para depois do onboarding.
 | `Ilha de Áudio/` | Trilha, efeitos, voz, mixagem | `mixador.md` | `revisor.md` |
 | `Estúdio de Arte/` | Ilustração, identidade, assets visuais | `artista.md` | `revisor.md` |
 | `Gestão de Redes/` | Publicação e agenda nas redes, o Quadro de Postagens e o publicador | `despachante.md` | `revisor.md` |
+| `Atendimento/` | E-mails das caixas, contato com clientes, prospecção e comercial; abriga a Secretária Robótica e o painel Mesa Comercial | `secretaria.md` | `revisor.md` |
 | `Gestão de Arquivos/` | Onde moram os arquivos de um projeto (a mídia no NAS, a cópia de fora no Drive), da criação à aprovação e à limpeza mensal do NAS; o documento geral vale para todos, sempre | | |
 | `Referências/` | Acervo das referências aprendidas (fora do Git); galeria pelo `/engenharia-reversa galeria` | | |
 | `REVISOR-GERAL.md` | Revisão de uma entrega inteira, chamando os revisores das áreas | | revisor geral |

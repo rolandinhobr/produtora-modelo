@@ -1,0 +1,3 @@
+#!/bin/bash
+# Motor ASCII: atalho para o motor.mjs (ver LEIA-ME.md).
+exec node "$(dirname "$0")/motor.mjs" "$@"

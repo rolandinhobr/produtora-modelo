@@ -18,7 +18,7 @@ O trabalho acontece em `.ferramentas/engenharia-reversa/<data>-<nome>/` (fora do
 **Três compromissos.** Sincera: o grau é o que se alcança aqui, e a parte difícil é dita com precisão, sem enfeite.
 Barata: medir e olhar antes de testar; teste só em rodada curta. A ferramenta vem depois da decisão (documento-mãe):
 a receita diz o que a peça pede e só então com o que fazer. Skills manuais (HyperFrames e família, `video-use`,
-`general-video`, `media-use`, `codex-image`) não entram na receita sem o dono chamar: no máximo uma linha dizendo
+`general-video`, `media-use`) não entram na receita sem o dono chamar: no máximo uma linha dizendo
 que existem.
 
 ## 0 · Coleta e primeira leitura

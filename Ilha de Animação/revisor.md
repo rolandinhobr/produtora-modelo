@@ -15,3 +15,5 @@ Revisa com a régua desta área: a documentação geral do operador e, se houver
 - Legibilidade.
 - Sincronia com o áudio.
 - Consistência de movimento.
+- Entradas e saídas de cena: ninguém some nem surge do nada por erro ou atalho. Sumiço de propósito tem o motivo na
+  entrega (regra e exceção no Não fazemos de `animador.md`).

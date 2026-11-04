@@ -1,0 +1,269 @@
+{
+ "tema": "sertao",
+ "semente": 1897,
+ "formato": "16:9",
+ "qps": 60,
+ "duracao": 5,
+ "mundo": {
+  "tamanho": 240,
+  "rio": [
+   [
+    -130,
+    22
+   ],
+   [
+    -85,
+    14
+   ],
+   [
+    -45,
+    3
+   ],
+   [
+    -12,
+    9
+   ],
+   [
+    20,
+    15
+   ],
+   [
+    60,
+    4
+   ],
+   [
+    100,
+    11
+   ],
+   [
+    130,
+    6
+   ]
+  ],
+  "larguraRio": 6,
+  "margem": 2.4,
+  "trilhas": [
+   {
+    "pontos": [
+     [
+      -34,
+      125
+     ],
+     [
+      -20,
+      70
+     ],
+     [
+      -9,
+      32
+     ],
+     [
+      -6,
+      9
+     ],
+     [
+      -16,
+      0
+     ],
+     [
+      -28,
+      -6
+     ],
+     [
+      -32,
+      -18
+     ],
+     [
+      -26,
+      -31
+     ],
+     [
+      -10,
+      -37
+     ],
+     [
+      10,
+      -37
+     ],
+     [
+      26,
+      -31
+     ],
+     [
+      32,
+      -18
+     ],
+     [
+      32,
+      -4
+     ],
+     [
+      44,
+      -8
+     ],
+     [
+      50,
+      -28
+     ],
+     [
+      42,
+      -52
+     ],
+     [
+      26,
+      -66
+     ],
+     [
+      16,
+      -72
+     ]
+    ],
+    "largura": 4,
+    "livre": 7,
+    "ponteLargura": 6
+   },
+   {
+    "pontos": [
+     [
+      70,
+      -80
+     ],
+     [
+      50,
+      -84
+     ],
+     [
+      30,
+      -86
+     ]
+    ],
+    "largura": 2.5
+   },
+   {
+    "pontos": [
+     [
+      -60,
+      -90
+     ],
+     [
+      -30,
+      -84
+     ],
+     [
+      -12,
+      -80
+     ]
+    ],
+    "largura": 2.5
+   }
+  ],
+  "morros": [
+   {
+    "pos": [
+     -55,
+     -70
+    ],
+    "raio": 28,
+    "altura": 7
+   },
+   {
+    "pos": [
+     70,
+     -100
+    ],
+    "raio": 35,
+    "altura": 9
+   }
+  ],
+  "arraial": {
+   "centro": [
+    8,
+    -86
+   ],
+   "raio": 24,
+   "casas": 380,
+   "igreja": true,
+   "igrejaRot": 10
+  }
+ },
+ "inscricoes": [
+  {
+   "tipo": "chao",
+   "texto": "10.000",
+   "sub": "SOLDADOS",
+   "pos": [
+    0,
+    -15
+   ],
+   "largura": 30,
+   "rot": 0
+  }
+ ],
+ "exercitos": [
+  {
+   "trilha": 0,
+   "fileiras": 170,
+   "colunas": 12,
+   "espaco": 0.78,
+   "velocidade": 2.4,
+   "inicio": 205,
+   "farda": [
+    "#2f62d6",
+    "#2a58c4",
+    "#3a6ee0"
+   ],
+   "calca": "#1f2f5e",
+   "quepe": "#1a2140",
+   "escala": 1.35,
+   "bandeiras": [
+    "brasil"
+   ],
+   "cadaBandeira": 24
+  }
+ ],
+ "povo": [
+  {
+   "area": [
+    22,
+    -64,
+    9
+   ],
+   "n": 60,
+   "olhando": 200,
+   "armados": true
+  },
+  {
+   "area": [
+    8,
+    -86,
+    22
+   ],
+   "n": 160
+  }
+ ],
+ "filtro": {
+  "celula": 7
+ },
+ "tiltshift": {
+  "forca": 2.5,
+  "centro": 0.5,
+  "faixa": 0.3,
+  "suave": 0.3
+ },
+ "camera": {
+  "fov": 30,
+  "orbita": {
+   "centro": [
+    2,
+    -18
+   ],
+   "raio": 58,
+   "raioFim": 50,
+   "altura": 52,
+   "alturaFim": 44,
+   "de": 42,
+   "ate": -14,
+   "alvoY": 0
+  }
+ }
+}

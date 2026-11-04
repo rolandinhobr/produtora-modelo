@@ -1,0 +1,466 @@
+{
+ "tema": "sertao",
+ "semente": 1897,
+ "formato": "16:9",
+ "qps": 60,
+ "duracao": 20,
+ "temaExtra": {
+  "nevoa": "#ddcfb0"
+ },
+ "mundo": {
+  "tamanho": 240,
+  "rio": [
+   [
+    -130,
+    32
+   ],
+   [
+    -85,
+    24
+   ],
+   [
+    -45,
+    18
+   ],
+   [
+    -12,
+    22
+   ],
+   [
+    20,
+    28
+   ],
+   [
+    60,
+    20
+   ],
+   [
+    100,
+    24
+   ],
+   [
+    130,
+    18
+   ]
+  ],
+  "larguraRio": 6,
+  "margem": 2.4,
+  "trilhas": [
+   {
+    "pontos": [
+     [
+      70,
+      -80
+     ],
+     [
+      50,
+      -84
+     ],
+     [
+      30,
+      -86
+     ]
+    ],
+    "largura": 2.5
+   }
+  ],
+  "morros": [
+   {
+    "pos": [
+     -90,
+     -62
+    ],
+    "raio": 30,
+    "altura": 8
+   },
+   {
+    "pos": [
+     78,
+     -100
+    ],
+    "raio": 35,
+    "altura": 9
+   }
+  ],
+  "arraial": {
+   "centro": [
+    8,
+    -88
+   ],
+   "raio": 24,
+   "casas": 380,
+   "igreja": true,
+   "igrejaRot": 10,
+   "estilo": "taipa"
+  }
+ },
+ "inscricoes": [
+  {
+   "tipo": "chao",
+   "texto": "10.000",
+   "sub": "SOLDADOS",
+   "pos": [
+    -42,
+    -8
+   ],
+   "largura": 22,
+   "rot": -8,
+   "cor": "#ddd2b6"
+  }
+ ],
+ "batalha": {
+  "centro": [
+   0,
+   -36
+  ],
+  "dir": [
+   0,
+   -1
+  ],
+  "gap": 24,
+  "espaco": 0.72,
+  "escala": 1.35,
+  "inicio": 0.6,
+  "limpo": [
+   42,
+   38
+  ],
+  "A": {
+   "fileiras": 15,
+   "colunas": 64,
+   "melee": 4,
+   "baioneta": 0.45,
+   "avancoFuzil": 8.5,
+   "tronco": "troncoFarda",
+   "chapeus": [
+    "quepe"
+   ],
+   "roupa": [
+    "#2f62d6",
+    "#2b58c0",
+    "#3468dc",
+    "#2850b4"
+   ],
+   "calca": [
+    "#e2dccb",
+    "#d8d2c0",
+    "#cfc8b4"
+   ],
+   "pele": [
+    "#d8b08c",
+    "#c99a74",
+    "#a8795a",
+    "#8a5e44"
+   ],
+   "corChapeu": [
+    "#27304a",
+    "#2c3346"
+   ]
+  },
+  "B": {
+   "fileiras": 14,
+   "colunas": 68,
+   "melee": 5,
+   "arqueiros": 3,
+   "avancoFuzil": 8.5,
+   "tronco": "troncoCouro",
+   "chapeus": [
+    "aba",
+    "aba",
+    "aba",
+    "lenco"
+   ],
+   "roupa": [
+    "#e8e0cf",
+    "#d9cdb5",
+    "#b8a888",
+    "#a89070",
+    "#efe8da"
+   ],
+   "calca": [
+    "#7a6650",
+    "#8c7458",
+    "#6a5a48",
+    "#a89070"
+   ],
+   "pele": [
+    "#a8795a",
+    "#8a5e44",
+    "#6e4a36",
+    "#c99a74"
+   ],
+   "corChapeu": [
+    "#6e4e30",
+    "#8a6440",
+    "#5a3e26",
+    "#7c5a38"
+   ]
+  },
+  "bandeiras": [
+   {
+    "lado": "A",
+    "textura": "brasil",
+    "posicao": 0.3
+   },
+   {
+    "lado": "A",
+    "textura": "brasil",
+    "posicao": 0.72
+   }
+  ],
+  "flechas": {
+   "tempos": [
+    2.4,
+    4.6,
+    7.0,
+    12.4,
+    15.2
+   ],
+   "voo": 1.5,
+   "acerto": 0.2
+  },
+  "canhoes": [
+   {
+    "pos": [
+     -13,
+     -5
+    ],
+    "alvo": [
+     -6,
+     -46
+    ],
+    "escala": 1.6,
+    "tiros": [
+     {
+      "t": 9.0,
+      "alvo": [
+       -6,
+       -46
+      ],
+      "raio": 6.5,
+      "voo": 2.4,
+      "topo": 11
+     }
+    ]
+   },
+   {
+    "pos": [
+     13,
+     -5
+    ],
+    "alvo": [
+     9,
+     -48
+    ],
+    "escala": 1.6,
+    "tiros": [
+     {
+      "t": 12.8,
+      "alvo": [
+       9,
+       -49
+      ],
+      "raio": 6.5,
+      "voo": 1.6
+     },
+     {
+      "t": 15.0,
+      "alvo": [
+       -14,
+       -50
+      ],
+      "raio": 6,
+      "voo": 1.6
+     }
+    ]
+   }
+  ],
+  "tempo": [
+   [
+    0,
+    0
+   ],
+   [
+    11.2,
+    11.2
+   ],
+   [
+    13.0,
+    12.0
+   ]
+  ]
+ },
+ "camera": {
+  "fov": 30,
+  "fluido": true,
+  "chaves": [
+   {
+    "t": 0,
+    "pos": [
+     32,
+     28,
+     2
+    ],
+    "alvo": [
+     0,
+     0,
+     -34
+    ]
+   },
+   {
+    "t": 3.2,
+    "pos": [
+     18,
+     14,
+     -17
+    ],
+    "alvo": [
+     0,
+     0.4,
+     -36
+    ]
+   },
+   {
+    "t": 5.2,
+    "pos": [
+     6,
+     3.4,
+     -29
+    ],
+    "alvo": [
+     0.5,
+     0.8,
+     -36.5
+    ]
+   },
+   {
+    "t": 6.8,
+    "pos": [
+     2.5,
+     3.4,
+     -29.5
+    ],
+    "alvo": [
+     -2,
+     0.8,
+     -36.5
+    ]
+   },
+   {
+    "t": 7.8,
+    "pos": [
+     -9,
+     14,
+     -15
+    ],
+    "alvo": [
+     -9,
+     1,
+     -20
+    ]
+   },
+   {
+    "t": 8.7,
+    "pos": [
+     -25,
+     5,
+     3
+    ],
+    "alvo": [
+     -13,
+     1.2,
+     -7
+    ]
+   },
+   {
+    "t": 10.1,
+    "pos": [
+     -13,
+     10,
+     -17
+    ],
+    "alvo": [
+     -9.5,
+     6,
+     -28
+    ]
+   },
+   {
+    "t": 11.4,
+    "pos": [
+     0,
+     7.5,
+     -30
+    ],
+    "alvo": [
+     -6,
+     1,
+     -46
+    ]
+   },
+   {
+    "t": 13,
+    "pos": [
+     3,
+     6.8,
+     -31
+    ],
+    "alvo": [
+     -6,
+     1.6,
+     -46
+    ]
+   },
+   {
+    "t": 15.5,
+    "pos": [
+     -14,
+     15,
+     -24
+    ],
+    "alvo": [
+     0,
+     0.5,
+     -47
+    ]
+   },
+   {
+    "t": 20,
+    "pos": [
+     -32,
+     30,
+     -10
+    ],
+    "alvo": [
+     0,
+     0,
+     -42
+    ]
+   }
+  ]
+ },
+ "filtro": {
+  "celula": 7,
+  "textura": {
+   "modo": "detalhe"
+  },
+  "grao": 0.008,
+  "levantar": 0.13,
+  "exposicao": 0.86,
+  "veu": {
+   "forca": 0.08
+  },
+  "celulaFina": 0.72
+ },
+ "textura": {
+  "ativo": true,
+  "perto": 14,
+  "longe": 30
+ },
+ "tiltshift": {
+  "forca": 0,
+  "centro": 0.5,
+  "faixa": 0.35,
+  "suave": 0.3
+ }
+}

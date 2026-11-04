@@ -24,6 +24,7 @@ Cadastrado em: AAAA-MM-DD · Projeto: · Frente: · Tipo: (série, avulso, campa
 | Ilha de Áudio | | | |
 | Estúdio de Arte | | | |
 | Gestão de Redes | | | |
+| Atendimento | | | |
 
 Gestão de arquivos: (opção escolhida · `documentação/Gestão de Arquivos.md`)
 

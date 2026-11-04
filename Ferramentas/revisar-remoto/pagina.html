@@ -55,6 +55,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--lapis); outline-offset: 2px; }
 button[aria-pressed="true"] { background: #2b2a22; border-color: var(--lapis); }
 button.principal { background: var(--lapis); border-color: var(--lapis); color: var(--lapis-texto); font-weight: 700; }
+select#vel { font: inherit; color: var(--texto); background: var(--mesa); border: 1px solid var(--linha); border-radius: 9px; padding: 7px 8px; cursor: pointer; }
 .tc { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 14px; padding: 6px 10px; border-radius: 8px; background: var(--fundo-campo); border: 1px solid var(--linha); margin-left: auto; }
 .ferr { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .cor { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 2px solid var(--linha); }
@@ -124,6 +125,10 @@ textarea.copia { min-height: 110px; font-family: var(--mono); font-size: 12px; }
           <button id="bVai1" title="Avançar 1 quadro (→)">+1 q</button>
           <button id="bVolta" title="Voltar 1 s (Shift+←)">−1 s</button>
           <button id="bVai" title="Avançar 1 s (Shift+→)">+1 s</button>
+          <select id="vel" aria-label="Velocidade" title="Velocidade (&lt; e &gt;)">
+            <option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="1.25">1,25×</option>
+            <option value="1.5">1,5×</option><option value="1.75">1,75×</option><option value="2">2×</option>
+          </select>
           <span class="tc" id="tc">00:00.00 · q0</span>
         </div>
         <div class="ferr" role="group" aria-label="Desenho">
@@ -139,7 +144,7 @@ textarea.copia { min-height: 110px; font-family: var(--mono); font-size: 12px; }
           <button id="bDesfaz" title="Desfazer traço (⌘Z)">Desfazer</button>
           <button id="bLimpa">Limpar</button>
         </div>
-        <div class="atalhos"><kbd>espaço</kbd> toca · <kbd>←</kbd><kbd>→</kbd> quadro · <kbd>[</kbd> início e <kbd>]</kbd> fim do trecho · <kbd>Enter</kbd> envia a nota</div>
+        <div class="atalhos"><kbd>espaço</kbd> toca · <kbd>←</kbd><kbd>→</kbd> quadro · <kbd>[</kbd> início e <kbd>]</kbd> fim do trecho · <kbd>Enter</kbd> envia a nota · <kbd>&lt;</kbd><kbd>&gt;</kbd> velocidade</div>
       </div>
     </section>
 
@@ -410,7 +415,15 @@ textarea.copia { min-height: 110px; font-family: var(--mono); font-size: 12px; }
     else if (e.key === "ArrowRight") { e.preventDefault(); e.shiftKey ? irPara(video.currentTime + 1) : passo(1); }
     else if (e.key === "[") $("bIni").click(); else if (e.key === "]") $("bFim").click();
     else if ((e.metaKey || e.ctrlKey) && e.key === "z") { e.preventDefault(); $("bDesfaz").click(); }
+    else if (e.key === ">" || e.key === "<") { const s = $("vel"), i = s.selectedIndex + (e.key === ">" ? 1 : -1); if (i >= 0 && i < s.options.length) { s.selectedIndex = i; aplicaVel(); } }
   });
+
+  // ---------- velocidade (fica guardada só neste navegador)
+  function aplicaVel() { const r = parseFloat($("vel").value) || 1; video.playbackRate = r; video.defaultPlaybackRate = r; try { localStorage.setItem("revisar-remoto-vel", String(r)); } catch (_) {} }
+  try { const g = localStorage.getItem("revisar-remoto-vel"); if (g && [...$("vel").options].some((o) => o.value === g)) $("vel").value = g; } catch (_) {}
+  $("vel").addEventListener("change", aplicaVel);
+  ["loadedmetadata", "play"].forEach((ev) => video.addEventListener(ev, () => { const r = parseFloat($("vel").value) || 1; if (video.playbackRate !== r) video.playbackRate = r; }));
+  aplicaVel();
 
   // ---------- capacidades
   renderLista();

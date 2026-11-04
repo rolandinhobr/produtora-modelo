@@ -88,6 +88,9 @@ valores de partida: ajuste com o dono quando a prática pedir.
   quem fala: o rastreio automático (rosto maior) não decide sozinho, e o quadro não anda enquanto a pessoa fala.
 - **Grafismo sobre rosto.** Emoji, sticker ou ícone nunca na frente de rosto (do apresentador ou de personagem do
   insert) nem em cima de outro grafismo (cabeçalho, tag, legenda).
+- **Recorte de pessoa que pisca.** Para compor algo atrás de quem fala, a segmentação de pessoas do macOS (Vision)
+  pisca roupa e mãos em movimento: o recorte vai pelo CorridorKey 2.0 (no PC), com dica quadro a quadro tirada da
+  máscara do Vision; só com a dica do primeiro quadro ele perde as mãos.
 
 ### Inserts
 
@@ -100,8 +103,8 @@ valores de partida: ajuste com o dono quando a prática pedir.
   vai para a lista de revisão. Depois do export, folha de contato contra a tabela da pesquisa (tempo, cena, spoiler,
   nada cobrindo rosto, legenda ou mote).
 - **Insert esticado.** Insert entra sempre que a fala cita algo visual, ~0,5 s antes da menção e só durante ela: sem
-  material, volta para a câmera, sem esticar o vizinho. O mesmo plano nunca se repete. Pessoa real só em vídeo
-  (filme, making of, entrevista); sem vídeo, sem insert.
+  material, volta para a câmera, sem esticar o vizinho. O mesmo plano nunca se repete. Pessoa real pode ser em vídeo
+  (filme, making of, entrevista) ou em foto; sem material, sem insert.
 - **Trailer congelado.** Plano curto de trailer entra em câmera lenta suave com push-in e nunca congela no fim (abaixo
   de ~0,4x a mistura de quadros aparece). Fonte com menos de ~1 s útil vira still escolhido de propósito, com push-in
   desde o quadro 0. Logo oficial da obra sem a caixa do quadro de origem e legível no celular.

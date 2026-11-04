@@ -1,0 +1,332 @@
+{
+ "herda": "canudos-mundo.json",
+ "duracao": 20.3,
+ "inscricoes": [
+  {
+   "tipo": "chao",
+   "texto": "10.000",
+   "sub": "SOLDADOS",
+   "pos": [
+    0,
+    -15
+   ],
+   "largura": 30,
+   "rot": 0,
+   "cor": "#ddd2b6"
+  },
+  {
+   "tipo": "placa",
+   "portal": true,
+   "imagem": "../../../.ferramentas/motor-ascii/teste/v9/f1/foto.jpg",
+   "pos": [
+    -18,
+    -47
+   ],
+   "largura": 14,
+   "rot": 18,
+   "inclinacao": 10,
+   "elevacao": 1.2,
+   "gama": 1.3,
+   "fator": 1.0,
+   "tons": [
+    "#0a0908",
+    "#48413a",
+    "#d4cab3"
+   ],
+   "pontos": [
+    0.12,
+    0.84
+   ]
+  },
+  {
+   "tipo": "placa",
+   "portal": true,
+   "imagem": "../../../.ferramentas/motor-ascii/teste/v9/f3/foto.jpg",
+   "pos": [
+    30,
+    -96
+   ],
+   "largura": 14,
+   "rot": 155,
+   "inclinacao": 6,
+   "elevacao": 1.2,
+   "gama": 1.3,
+   "fator": 1.0,
+   "tons": [
+    "#0a0908",
+    "#48413a",
+    "#d4cab3"
+   ],
+   "pontos": [
+    0.12,
+    0.84
+   ]
+  }
+ ],
+ "salas": [
+  {
+   "imagem": "../../../.ferramentas/motor-ascii/teste/v9/f1/foto.jpg",
+   "profundidade": "../../../.ferramentas/motor-ascii/teste/foto1_40batalhao_prof.png",
+   "gama": 1.3,
+   "fator": 1.0,
+   "camadas": "../../../.ferramentas/motor-ascii/teste/v9/f1",
+   "ar": 0.85,
+   "tons": [
+    "#0a0908",
+    "#48413a",
+    "#d4cab3"
+   ],
+   "pontos": [
+    0.12,
+    0.84
+   ],
+   "corAr": "#4a3e30",
+   "relevo": 0.7,
+   "desfocoFrente": 4
+  },
+  {
+   "imagem": "../../../.ferramentas/motor-ascii/teste/v9/f3/foto.jpg",
+   "profundidade": "../../../.ferramentas/motor-ascii/teste/v6/f3/prof.png",
+   "gama": 1.3,
+   "fator": 1.0,
+   "camadas": "../../../.ferramentas/motor-ascii/teste/v9/f3",
+   "ar": 0.6,
+   "tons": [
+    "#0a0908",
+    "#48413a",
+    "#d4cab3"
+   ],
+   "pontos": [
+    0.12,
+    0.84
+   ],
+   "corAr": "#4a3e30",
+   "relevo": 0.7,
+   "desfocoFrente": 4
+  }
+ ],
+ "textura": {
+  "ativo": true,
+  "perto": 6,
+  "longe": 16
+ },
+ "asciiCurva": [
+  [
+   0,
+   1
+  ],
+  [
+   10.25,
+   1
+  ],
+  [
+   10.95,
+   0
+  ],
+  [
+   17.05,
+   0
+  ],
+  [
+   18.5,
+   1
+  ]
+ ],
+ "escurecer": [
+  [
+   17.2,
+   0
+  ],
+  [
+   19.4,
+   0.12
+  ]
+ ],
+ "vinhetaCurva": [
+  [
+   10.5,
+   0
+  ],
+  [
+   11.2,
+   1.0
+  ],
+  [
+   16.7,
+   1.0
+  ],
+  [
+   17.7,
+   0
+  ]
+ ],
+ "camera": {
+  "fov": 30,
+  "sequencia": [
+   {
+    "tipo": "mergulho",
+    "ate": 6.4,
+    "inicio": 0.0,
+    "fim": 6.4,
+    "arco": 4,
+    "origem": {
+     "pos": [
+      40.8,
+      52,
+      25.1
+     ],
+     "alvo": [
+      2,
+      0,
+      -18
+     ]
+    },
+    "destino": {
+     "exercito": 0,
+     "fileira": 30,
+     "atras": -5.5,
+     "lado": 3.2,
+     "altura": 3.4,
+     "frente": -3.0,
+     "fov": 36
+    },
+    "velIni": 0.5,
+    "velFim": 0.0
+   },
+   {
+    "tipo": "voo",
+    "de": 6.4,
+    "ate": 11.0,
+    "chaves": [
+     {
+      "t": 6.4,
+      "pos": "anterior"
+     },
+     {
+      "t": 7.9,
+      "pos": "continua",
+      "subir": 14,
+      "mira": 0.4
+     },
+     {
+      "t": 9.9,
+      "placa": 0,
+      "recuo": 22,
+      "subir": 16
+     },
+     {
+      "t": 11.0,
+      "placa": 0
+     }
+    ],
+    "velIni": 0.0,
+    "velFim": 0.45,
+    "funde": 1.2
+   },
+   {
+    "tipo": "sala",
+    "sala": 0,
+    "de": 11.0,
+    "ate": 14.3,
+    "f": [
+     0,
+     0.55
+    ],
+    "uv": [
+     0.45,
+     0.45
+    ],
+    "curva": "linear",
+    "casa": [
+     "entrada"
+    ],
+    "deriva": [
+     0.2,
+     0.025
+    ],
+    "formaDeriva": "ida"
+   },
+   {
+    "tipo": "sala",
+    "sala": 1,
+    "de": 13.3,
+    "ate": 17.0,
+    "f": [
+     0.4,
+     0
+    ],
+    "uv": [
+     0.56,
+     0.55
+    ],
+    "curva": "linear",
+    "casa": [
+     "saida"
+    ],
+    "deriva": [
+     -0.15,
+     0
+    ]
+   },
+   {
+    "tipo": "voo",
+    "de": 17.0,
+    "ate": 20.3,
+    "chaves": [
+     {
+      "t": 17.0,
+      "placa": 1
+     },
+     {
+      "t": 18.4,
+      "placa": 1,
+      "recuo": 9,
+      "subir": 3
+     },
+     {
+      "t": 20.3,
+      "placa": 1,
+      "recuo": 12,
+      "subir": 26
+     }
+    ],
+    "velIni": 0.75,
+    "velFim": 0.5
+   }
+  ]
+ },
+ "mundo": {
+  "arraial": {
+   "centro": [
+    8,
+    -86
+   ],
+   "raio": 24,
+   "casas": 380,
+   "igreja": true,
+   "igrejaRot": 10,
+   "estilo": "taipa"
+  }
+ },
+ "filtro": {
+  "celula": 7,
+  "textura": {
+   "modo": "detalhe"
+  },
+  "grao": 0.008,
+  "levantar": 0.13,
+  "exposicao": 0.86,
+  "veu": {
+   "forca": 0.08
+  }
+ },
+ "tiltshift": {
+  "forca": 0,
+  "centro": 0.5,
+  "faixa": 0.35,
+  "suave": 0.3
+ },
+ "temaExtra": {
+  "nevoa": "#ddcfb0"
+ }
+}

@@ -9,7 +9,7 @@ barra lateral e sem o que pertence a elas.
 
 Na primeira sessão, no lugar do "oi", escreva: **"instalação leve"** (ou rode `/onboarding leve`). O onboarding
 pula a escolha de áreas e faz só o que está abaixo. Quem já instalou a completa pode pedir "passa para o leve", e quem
-está no leve pode pedir "ativa a área <nome>" a qualquer hora (ver "Ligar uma área depois").
+está no leve pode pedir "adiciona a área <nome>" a qualquer hora (ver "Adicionar áreas depois").
 
 ## O que fica e o que sai
 

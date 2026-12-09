@@ -52,6 +52,7 @@ Só no repositório-modelo. Se a pessoa disse "instalação leve" ou "leve" (na 
 `_modelos/`, `Ferramentas/` e `.claude/`), as outras áreas saem da cópia (`git rm -r` e um commit; fora de Git,
 movidas para `.ferramentas/areas-desligadas/`), o Mapa do `CLAUDE.md` e o `Ferramentas/areas.tsv` ficam só com
 Projetos, nenhuma sessão por área é aberta e `.ferramentas/modo-leve` é gravado. Os passos 1, 1b, 2 e 5 valem como estão.
+Quem está no leve pode pedir "adiciona a área <nome>" a qualquer hora: siga "Adicionar áreas depois" do `INSTALACAO-LEVE.md`.
 Na dúvida entre completa e leve, pergunte com o AskUserQuestion: "Completa (todas as áreas) ou leve (só Projetos)?".
 
 ## 2. Onde a produtora mora

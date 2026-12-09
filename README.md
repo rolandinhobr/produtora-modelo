@@ -15,7 +15,7 @@ O passo a passo completo está no [LEIA-ME.md](LEIA-ME.md).
 
 ## Instalação leve
 
-Prefere só a área **Projetos**, sem as outras? Ao abrir a primeira sessão, escreva "instalação leve" em vez de "oi". Detalhes em [INSTALACAO-LEVE.md](INSTALACAO-LEVE.md).
+Prefere só a área **Projetos**, sem as outras? Ao abrir a primeira sessão, escreva "instalação leve" em vez de "oi". Depois, é só pedir "adiciona a área <nome>" para trazer as outras, uma a uma. Detalhes em [INSTALACAO-LEVE.md](INSTALACAO-LEVE.md).
 
 ## Receber novidades do modelo
 

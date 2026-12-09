@@ -44,11 +44,31 @@ a área existir. Só se usam quando alguém as pede.
 7. Fecha como o onboarding normal: onde ficou, que o primeiro projeto começa pedindo "cadastra um projeto" numa
    sessão em `Projetos/`.
 
-## Ligar uma área depois
+## Adicionar áreas depois
 
-"Ativa a área Ilha de Edição": o Claude restaura a pasta da área a partir do repositório-modelo
-(`/atualizar-modelo`, adotando só aquela pasta), devolve a linha em `Ferramentas/areas.tsv` e a linha no Mapa do
-`CLAUDE.md`. Quando a última área voltar, apague `.ferramentas/modo-leve`.
+Quem está no leve pode **adicionar áreas** quando quiser, uma a uma, sem refazer a instalação. Basta pedir, em uma
+sessão da produtora:
+
+- "adiciona a área Ilha de Edição" (ou "adicionar Estúdio de Arte", "quero também roteiro e áudio");
+- "quais áreas posso adicionar?": o Claude lista as que estão fora (Sala de Roteiro, Ilha de Edição, Ilha de
+  Animação, Ilha de Áudio, Estúdio de Arte, Gestão de Redes, Gestão de Arquivos, Atendimento) com uma linha do que cada
+  uma faz.
+
+Para cada área pedida, o Claude:
+
+1. Traz a pasta da área do repositório-modelo (`/atualizar-modelo`, adotando só aquela pasta) ou, se ela foi só
+   movida, devolve de `.ferramentas/areas-desligadas/`.
+2. Devolve a linha da área em `Ferramentas/areas.tsv` e a linha dela na tabela "Mapa" do `CLAUDE.md`.
+3. Anota a área em `.ferramentas/modo-leve` (a lista das áreas já adicionadas). A área adicionada passa a valer
+   inteira: operador, revisor, níveis DEDICADA e LEVE e sessão própria, como na instalação completa.
+4. Oferece abrir a sessão de boas-vindas da área (passo 4 do onboarding, só para ela). Se a pessoa recusar, a área
+   fica pronta do mesmo jeito.
+5. Avisa se a área depende de outra: quem adiciona uma área que gera arquivos de mídia (edição, animação, áudio, arte)
+   é lembrado de adicionar também a **Gestão de Arquivos**, que diz onde a mídia mora e como se limpa.
+
+O que continua igual para as áreas que ainda não foram adicionadas: nenhuma sessão propõe nível DEDICADA nem abre
+sessão nelas. Quando a última área voltar, o Claude apaga `.ferramentas/modo-leve` e a produtora passa a ser a
+completa.
 
 ## Para quem edita o modelo
 

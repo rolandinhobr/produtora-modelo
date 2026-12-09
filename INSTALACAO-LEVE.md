@@ -38,10 +38,27 @@ a área existir. Só se usam quando alguém as pede.
    mantém só o cabeçalho.
 5. **Faz o passo 4 do onboarding só para a pasta `Projetos/`** (a barra lateral só mostra uma pasta depois que existe
    uma sessão nela). Sempre, não é opcional: abre uma sessão de boas-vindas em `Projetos/` (`start_session` com
-   `cwd` = o caminho completo de `Projetos/`, `use_worktree: false`, título "Projetos · boas-vindas"), destaca-a
+   `cwd` = o caminho completo de `Projetos/`, `use_worktree: false`, `initiation: "user_asked"`, `context: "fresh"`,
+   título "Projetos · boas-vindas", um Sonnet, **com o prompt abaixo: sem prompt a sessão nasce muda**), destaca-a
    com `detach_session` e guarda-a numa seção chamada **Projetos** (`create_section` se não existir, depois
    `move_sessions`). Nenhuma outra pasta ganha sessão. Se o app não oferecer essas ferramentas (terminal), diz que a
    pasta `Projetos/` está pronta e que basta abrir o Claude Code nela. Se a pessoa recusar a confiança na pasta, avisa.
+   **Prompt da sessão de boas-vindas** (copie inteiro, trocando `<raiz>` pelo caminho da produtora):
+
+   > Esta é a sessão de boas-vindas da pasta Projetos da produtora, em instalação leve (só esta área). Leia
+   > `<raiz>/CLAUDE.md`, `<raiz>/Projetos/CLAUDE.md` e `<raiz>/INSTALACAO-LEVE.md`. Depois, escreva ao usuário, em
+   > português, frases curtas e sem jargão:
+   > 1. Em até cinco linhas: o que é a pasta Projetos (a porta de entrada, onde todo trabalho nasce), como um projeto
+   >    se organiza (Projeto, Ano, Frente, Entrega) e que ele só precisa pedir "cadastra um projeto" para começar.
+   > 2. Em duas linhas: que esta instalação é a leve, só com a área Projetos, e que ele pode adicionar as outras
+   >    (roteiro, edição, animação, áudio, arte, redes, arquivos, atendimento) quando quiser, pedindo "adiciona a
+   >    área <nome>".
+   > 3. Uma única pergunta: "Qual é o seu primeiro projeto? Me diga o nome e o que você quer produzir."
+   > Não crie nem altere nada antes da resposta. Com a resposta, cadastre o projeto seguindo o `Projetos/CLAUDE.md` e
+   > mostre o que criou.
+
+   `background` do `start_session`: "Primeira vez da produtora nesta máquina, instalação leve. Esta sessão apresenta
+   a pasta Projetos e pergunta pelo primeiro projeto."
 6. Grava `.ferramentas/modo-leve` com a data. Enquanto esse arquivo existir, nenhuma sessão deve propor área
    DEDICADA nem abrir sessão em pasta de área: o trabalho de roteiro, edição, arte etc. é feito dentro da tarefa do
    projeto, seguindo o que a ficha do projeto disser.

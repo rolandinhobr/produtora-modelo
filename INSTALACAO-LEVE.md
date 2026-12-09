@@ -2,8 +2,8 @@
 
 A produtora completa traz um departamento por área (roteiro, edição, animação, áudio, arte, redes, arquivos,
 atendimento). A **instalação leve** traz só o que é preciso para organizar trabalho: a área **Projetos** (a porta de
-entrada, onde todo projeto nasce), o documento-mãe e as ferramentas. Sem as outras áreas, sem uma sessão por área na
-barra lateral e sem o que pertence a elas.
+entrada, onde todo projeto nasce), o documento-mãe e as ferramentas. Sem as outras áreas, com uma única pasta na
+barra lateral, **Projetos**, e sem o que pertence às outras áreas.
 
 ## Como pedir
 
@@ -36,8 +36,12 @@ a área existir. Só se usam quando alguém as pede.
 4. No `CLAUDE.md` da raiz, reduz a tabela "Mapa" às linhas de `Projetos/` e `Ferramentas/`; troca as menções a "DEDICADA", "LEVE" e "Onde abrir a sessão de uma área" por uma nota: "Instalação
    leve: todo o trabalho acontece dentro da tarefa do projeto, sem sessões por área". Em `Ferramentas/areas.tsv`,
    mantém só o cabeçalho.
-5. **Pula o passo 4 do onboarding** (uma sessão por área na barra lateral). Abre no máximo uma sessão de boas-vindas em
-   `Projetos/`.
+5. **Faz o passo 4 do onboarding só para a pasta `Projetos/`** (a barra lateral só mostra uma pasta depois que existe
+   uma sessão nela). Sempre, não é opcional: abre uma sessão de boas-vindas em `Projetos/` (`start_session` com
+   `cwd` = o caminho completo de `Projetos/`, `use_worktree: false`, título "Projetos · boas-vindas"), destaca-a
+   com `detach_session` e guarda-a numa seção chamada **Projetos** (`create_section` se não existir, depois
+   `move_sessions`). Nenhuma outra pasta ganha sessão. Se o app não oferecer essas ferramentas (terminal), diz que a
+   pasta `Projetos/` está pronta e que basta abrir o Claude Code nela. Se a pessoa recusar a confiança na pasta, avisa.
 6. Grava `.ferramentas/modo-leve` com a data. Enquanto esse arquivo existir, nenhuma sessão deve propor área
    DEDICADA nem abrir sessão em pasta de área: o trabalho de roteiro, edição, arte etc. é feito dentro da tarefa do
    projeto, seguindo o que a ficha do projeto disser.

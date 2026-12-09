@@ -1,0 +1,5 @@
+# Grupos de PROJETO da barra lateral → pasta onde as sessões deles moram.
+# grupo = nome depois do emoji e do " · " (vale nas duas contas: o hook acha o grupo pelo nome, não pelo id).
+# pasta = para onde a sessão nova se muda; aceita = prefixos que já contam como certos (separados por ;).
+# Projeto novo com grupo próprio: acrescente uma linha aqui e na tabela do CLAUDE.md da Produtora.
+grupo	pasta	aceita

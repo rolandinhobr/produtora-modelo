@@ -40,7 +40,9 @@ body.deitado .grade { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); }
 body.deitado .palco { max-width: 100%; }
 .palco video, .palco canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .palco canvas { cursor: crosshair; touch-action: none; }
-.palco .vazio { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 24px; color: var(--apagado); font-size: 14px; }
+.palco .vazio[hidden] { display: none; }
+.palco .vazio { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; text-align: center; padding: 24px; color: var(--texto); font-size: 14px; background: rgba(0,0,0,0.78); z-index: 2; }
+.palco .vazio a { color: var(--texto); }
 .controles { display: grid; gap: 10px; margin-top: 12px; max-width: 430px; margin-inline: auto; }
 body.deitado .controles { max-width: 100%; }
 .linhaTempo { position: relative; height: 26px; }
@@ -91,6 +93,8 @@ kbd { font-family: var(--mono); font-size: 11px; border: 1px solid var(--linha);
 .acesso[hidden] { display: none; }
 textarea.copia { min-height: 110px; font-family: var(--mono); font-size: 12px; }
 .nota.guardada { border-style: dashed; }
+.ancora { font-family: var(--mono); font-size: 12.5px; background: #2b2a22; border: 1px dashed var(--lapis); border-radius: 7px; padding: 3px 8px; width: fit-content; }
+.ancora[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
 </style>
 
@@ -112,7 +116,7 @@ textarea.copia { min-height: 110px; font-family: var(--mono); font-size: 12px; }
       <div class="palco" id="palco">
         <video id="video" playsinline preload="auto"></video>
         <canvas id="tela"></canvas>
-        <div class="vazio" id="semVideo" hidden>Este navegador não conseguiu tocar o vídeo aqui. Use o link do Drive acima.</div>
+        <div class="vazio" id="semVideo" hidden role="status"><span id="semVideoTexto">Este navegador não conseguiu tocar o vídeo aqui. Use o link do Drive acima.</span><button id="bRecarrega" class="principal" hidden>Tentar agora</button></div>
       </div>
       <div class="controles">
         <div class="linhaTempo">
@@ -169,6 +173,11 @@ textarea.copia { min-height: 110px; font-family: var(--mono); font-size: 12px; }
             <button class="principal" id="bEnviar" disabled>Comentar</button>
           </div>
         </div>
+        <div class="linha" id="linhaClaude" hidden>
+          <span class="trechoInfo">Ou comente direto no artefato, com o tempo do vídeo junto:</span>
+          <button class="principal" id="bComentarClaude">Comentar no claude.ai</button>
+        </div>
+        <div class="ancora" id="ancoraTc" hidden></div>
         <div class="estado" id="estado"></div>
       </div>
 
@@ -215,14 +224,58 @@ textarea.copia { min-height: 110px; font-family: var(--mono); font-size: 12px; }
   }
 
   // ---------- vídeo
-  if (window.Hls && Hls.isSupported()) { const hls = new Hls({maxBufferLength: 30}); hls.loadSource(VIDEO_URL); hls.attachMedia(video); }
-  else if (video.canPlayType("application/vnd.apple.mpegurl")) video.src = VIDEO_URL;
-  else $("semVideo").hidden = false;
+  // Fontes MP4 em ordem de preferência (C.fontes) ou, no artefato, os pedaços HLS. Se a rede ou o servidor falhar, o player
+  // volta sozinho ao mesmo ponto, trocando de fonte quando há outra; a posição também sobrevive a recarregar a página.
+  const FONTES = C.fontes && C.fontes.length ? C.fontes : null;
+  const CHAVE_POS = `revisao:pos:${C.revisao || C.titulo}:${VERSAO}`;
+  const ESPERAS = [2, 8, 20, 45, 90];
+  let hls = null, fonte = 0, tentativas = 0, recuperando = false, queriaTocar = false, agendado = null, ultimoT = 0, parado = 0, visto = -1;
+  try { ultimoT = parseFloat(localStorage.getItem(CHAVE_POS)) || 0; } catch (_) {}
+  const tempoAtual = () => (recuperando || !video.readyState ? ultimoT : video.currentTime);
+  const guardaPos = () => { if (recuperando || !video.readyState) return; ultimoT = video.currentTime; try { localStorage.setItem(CHAVE_POS, String(ultimoT)); } catch (_) {} };
+  const carrega = () => {
+    if (FONTES) { video.src = FONTES[fonte]; video.load(); return; }
+    if (window.Hls && Hls.isSupported()) { if (hls) hls.destroy(); hls = new Hls({maxBufferLength: 30}); hls.on(Hls.Events.ERROR, (_, d) => { if (d.fatal) falha(); }); hls.loadSource(VIDEO_URL); hls.attachMedia(video); }
+    else if (video.canPlayType("application/vnd.apple.mpegurl")) { video.src = VIDEO_URL; video.load(); }
+    else $("semVideo").hidden = false;
+  };
+  const tentaJa = () => { clearTimeout(agendado); agendado = null; parado = 0; $("semVideoTexto").textContent = "Carregando o vídeo de novo…"; $("bRecarrega").hidden = true; carrega(); };
+  function falha() {
+    if (agendado) return;
+    recuperando = true; parado = 0;
+    const espera = ESPERAS[tentativas]; tentativas += 1;
+    if (FONTES && tentativas > 1) fonte = (fonte + 1) % FONTES.length;
+    $("semVideo").hidden = false; $("bRecarrega").hidden = false;
+    $("semVideoTexto").textContent = espera != null
+      ? `O vídeo parou de carregar. Tentando de novo em ${espera} s, no mesmo ponto. Suas notas continuam salvas.`
+      : "O vídeo não voltou. Suas notas continuam salvas: clique em “Tentar agora” daqui a alguns minutos ou use o link do Drive acima.";
+    agendado = espera != null ? setTimeout(tentaJa, espera * 1000) : -1;
+  }
+  $("bRecarrega").onclick = () => { tentativas = Math.min(tentativas, ESPERAS.length - 1); tentaJa(); };
+  video.addEventListener("error", falha);
+  video.addEventListener("loadedmetadata", () => { if (ultimoT > 0 && ultimoT < video.duration) video.currentTime = ultimoT; });
+  video.addEventListener("canplay", () => {
+    if (!recuperando) return;
+    clearTimeout(agendado); agendado = null; recuperando = false; $("semVideo").hidden = true;
+    if (queriaTocar) video.play().catch(() => {});
+  });
+  video.addEventListener("playing", () => { queriaTocar = true; });
+  video.addEventListener("pause", () => { if (!recuperando && !video.error && video.readyState > 2) queriaTocar = false; });
+  video.addEventListener("timeupdate", () => { guardaPos(); if (!recuperando && !video.paused) tentativas = 0; });
+  video.addEventListener("seeked", guardaPos);
+  // travou sem avisar: tocando (ou buscando um ponto) sem andar por 15 s
+  setInterval(() => {
+    if (document.hidden || agendado) return;
+    const esperando = (video.seeking || (!video.paused && !video.ended)) && video.currentTime === visto;
+    parado = esperando || (recuperando && !video.error) ? parado + 1 : 0; visto = video.currentTime;
+    if (parado >= (recuperando ? 15 : 8)) { if (!recuperando) ultimoT = video.currentTime; falha(); }
+  }, 2000);
+  carrega();
   const quadro = (t) => Math.round(t * FPS);
   const fmt = (t) => { const m = Math.floor(t / 60), s = t - m * 60; return `${String(m).padStart(2, "0")}:${s.toFixed(2).padStart(5, "0")}`; };
-  const irPara = (t) => { video.pause(); video.currentTime = Math.max(0, Math.min(video.duration || 0, t)); };
+  const irPara = (t) => { video.pause(); queriaTocar = false; if (!video.readyState) { ultimoT = Math.max(0, t); return; } video.currentTime = Math.max(0, Math.min(video.duration || 0, t)); };
   const passo = (n) => irPara(Math.round(video.currentTime * FPS + n) / FPS + 0.001);
-  $("bPlay").onclick = () => (video.paused ? video.play() : video.pause());
+  $("bPlay").onclick = () => { if (video.paused) video.play().catch(() => {}); else { queriaTocar = false; video.pause(); } };
   $("bVolta1").onclick = () => passo(-1); $("bVai1").onclick = () => passo(1);
   $("bVolta").onclick = () => irPara(video.currentTime - 1); $("bVai").onclick = () => irPara(video.currentTime + 1);
   video.addEventListener("play", () => { $("bPlay").textContent = "❚❚ Pausar"; tracos = []; mostrando = null; desenha(); marcaAtiva(); });
@@ -266,8 +319,8 @@ textarea.copia { min-height: 110px; font-family: var(--mono); font-size: 12px; }
   // ---------- trecho
   const trecho = {ini: null, fim: null};
   const mostraTrecho = () => { $("trechoInfo").textContent = trecho.ini != null ? `Trecho: ${fmt(trecho.ini)} → ${trecho.fim != null ? fmt(trecho.fim) : "…"}` : `Ponto: ${fmt(video.currentTime || 0)}`; };
-  $("bIni").onclick = () => { trecho.ini = video.currentTime; if (trecho.fim != null && trecho.fim <= trecho.ini) trecho.fim = null; mostraTrecho(); };
-  $("bFim").onclick = () => { if (trecho.ini == null) trecho.ini = Math.max(0, video.currentTime - 1); trecho.fim = Math.max(trecho.ini + 0.1, video.currentTime); mostraTrecho(); };
+  $("bIni").onclick = () => { trecho.ini = tempoAtual(); if (trecho.fim != null && trecho.fim <= trecho.ini) trecho.fim = null; mostraTrecho(); };
+  $("bFim").onclick = () => { if (trecho.ini == null) trecho.ini = Math.max(0, tempoAtual() - 1); trecho.fim = Math.max(trecho.ini + 0.1, tempoAtual()); mostraTrecho(); };
 
   // ---------- notas (cada pessoa grava o próprio documento em rev/<id>; todos leem todos)
   // Quem não pode gravar no artefato (só leitura, convidado de fora sem acesso de Editor, sem conta) escreve do mesmo jeito:
@@ -299,6 +352,7 @@ textarea.copia { min-height: 110px; font-family: var(--mono); font-size: 12px; }
   };
   const leitura = (motivo) => {
     modo = "rascunho"; const [ini, fim] = AVISOS[motivo];
+    if (comentarios) { $("acessoTexto").textContent = "Neste link, use o botão “Comentar no claude.ai”: pause no ponto, clique e escreva no balão que abre. Pode desenhar no quadro antes (caneta, círculo, seta, retângulo): o desenho e o tempo do vídeo vão junto no comentário, que fica salvo no artefato."; $("acesso").hidden = false; $("bMandarGuardadas").hidden = true; $("bEnviar").textContent = "Guardar nota"; marcaDecisao(); renderLista(); atualizaEnviar(); return; }
     $("acessoTexto").textContent = `${ini} Pode seguir: cada nota fica guardada neste navegador e, no fim, “Copiar minhas notas” leva tudo para uma mensagem a quem te mandou o link. ${fim}`;
     $("acesso").hidden = false; $("bMandarGuardadas").hidden = true; $("bEnviar").textContent = "Guardar nota";
     campo.placeholder = "Pause no quadro, desenhe se quiser e escreva. A nota fica guardada neste navegador.";
@@ -315,7 +369,7 @@ textarea.copia { min-height: 110px; font-family: var(--mono); font-size: 12px; }
   const limpaCompor = () => { campo.value = ""; tracos = []; trecho.ini = trecho.fim = null; mostraTrecho(); desenha(); };
   $("bEnviar").onclick = async () => {
     const txt = campo.value.trim(); if (!txt) return;
-    const t = trecho.ini != null ? trecho.ini : video.currentTime;
+    const t = trecho.ini != null ? trecho.ini : tempoAtual();
     const c = {id: `c${Date.now().toString(36)}`, versao: VERSAO, t: +t.toFixed(3), q: quadro(t), t_fim: trecho.fim != null ? +trecho.fim.toFixed(3) : null, texto: txt, desenho: tracos.slice(), criado: Date.now()};
     if (modo === "rascunho") { const ok = guardaNota(c); limpaCompor(); renderLista(); estado(ok ? "Nota guardada neste navegador." : "Nota guardada até fechar esta página (o navegador não deixa guardar mais que isso)."); atualizaEnviar(); return; }
     $("bEnviar").disabled = true; estado("Salvando…");
@@ -424,6 +478,31 @@ textarea.copia { min-height: 110px; font-family: var(--mono); font-size: 12px; }
   $("vel").addEventListener("change", aplicaVel);
   ["loadedmetadata", "play"].forEach((ev) => video.addEventListener(ev, () => { const r = parseFloat($("vel").value) || 1; if (video.playbackRate !== r) video.playbackRate = r; }));
   aplicaVel();
+
+  // ---------- comentários do claude.ai (valem para quem só tem o link, com acesso de Comentador)
+  let comentarios = null;
+  $("bComentarClaude").onclick = async () => {
+    if (!comentarios) return;
+    video.pause();
+    const t = trecho.ini != null ? trecho.ini : (video.currentTime || 0);
+    const quando = trecho.fim != null ? `${fmt(t)}–${fmt(trecho.fim)}` : fmt(t);
+    // O desenho vai no próprio texto citado do comentário, em código curto (ler_notas.py decodifica):
+    // um traço = ferramenta (p caneta, c círculo, s seta, r retângulo) + cor (0-3) + pontos em base 36 (2 letras por eixo).
+    const CORES = ["#ff3b30", "#ffd23f", "#ffffff", "#3fd0ff"], LETRA = {caneta: "p", circulo: "c", seta: "s", ret: "r"};
+    const b36 = (v) => Math.max(0, Math.min(1295, Math.round(v * 1295))).toString(36).padStart(2, "0");
+    const codigo = tracos.map((tr) => {
+      let p = tr.p; if (tr.f === "caneta" && p.length > 16) { const k = (p.length - 1) / 15; p = Array.from({length: 16}, (_, i) => tr.p[Math.round(i * k)]); }
+      return (LETRA[tr.f] || "p") + Math.max(0, CORES.indexOf(tr.c)) + p.map(([x, y]) => b36(x) + b36(y)).join("");
+    }).join(".");
+    const el = $("ancoraTc"); el.textContent = `${VERSAO} · ${quando} (q${quadro(t)})${codigo ? ` · desenho ${codigo}` : ""}`; el.hidden = false;
+    const r = document.createRange(); r.selectNodeContents(el);
+    try {
+      const res = await comentarios.openComposer({range: r});
+      estado(res && res.opened ? `Escreva no balão que abriu: o tempo do vídeo${codigo ? " e o seu desenho já vão" : " já vai"} citado${codigo ? "s" : ""} no comentário.` : "O balão não abriu agora. Clique de novo no botão.");
+      if (res && res.opened) { trecho.ini = trecho.fim = null; mostraTrecho(); }
+    } catch (_) { estado("Os comentários do claude.ai não abriram aqui. Escreva a nota acima e use “Copiar minhas notas”."); }
+  };
+  (async () => { try { comentarios = await claude.use("comments"); } catch (_) { comentarios = null; } $("linhaClaude").hidden = !comentarios; if (comentarios && modo === "rascunho") { const m = $("acessoTexto").textContent; leitura(Object.keys(AVISOS).find((k) => m.startsWith(AVISOS[k][0])) || "leitor"); } })();
 
   // ---------- capacidades
   renderLista();

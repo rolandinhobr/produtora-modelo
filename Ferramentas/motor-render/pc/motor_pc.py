@@ -378,7 +378,7 @@ class Escritor:
         cp, tc, mc = ETQ[self.pl["cor"]]
         bsf = (("hevc_metadata" if hevc else "h264_metadata") + f"=colour_primaries={cp}:transfer_characteristics={tc}:"
                f"matrix_coefficients={mc}:video_full_range_flag=0:chroma_sample_loc_type=0")
-        r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-nostdin", "-framerate", f"{self.pl['fps'][0]}/{self.pl['fps'][1]}",
+        r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-nostdin", "-r", f"{self.pl['fps'][0]}/{self.pl['fps'][1]}",
                             "-i", str(self.es), "-c", "copy", "-bsf:v", bsf] + (["-tag:v", "hvc1"] if hevc else [])
                            + [str(self.saida)], capture_output=True, text=True)
         if r.returncode:

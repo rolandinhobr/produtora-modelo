@@ -27,11 +27,17 @@ está no documento-mãe, em Hierarquia.
 4. **Diagnóstico**: área por área, DEDICADA, LEVE ou FORA, com o motivo e o grau de certeza.
    Diga a dúvida quando houver. Antes de criar qualquer coisa, apresente o **check** (ver Inegociáveis): o que
    entendeu, em quais áreas vai abrir tarefa própria e em quais não, e para onde vão os arquivos.
-5. **Aprovação**: só com o sim do dono às áreas (e à estrutura de agentes, se houver); nos arquivos, sem comentário
-   dele segue a Padrão. Se ele corrigir algo, altere só isso. Então crie `EDIÇÃO/` e, só se houver o que registrar desde já (veio do material ou da entrevista, nada inventado),
+5. **Seguir**: o check é aviso e o produtor segue sem esperar (`../CLAUDE.md`, "Quando chamar o dono"). Se o dono
+   corrigir algo, altere só isso. Crie `EDIÇÃO/` e, só se houver o que registrar desde já (veio do material ou da entrevista, nada inventado),
    `documentação/<Área>.md` com o molde de `_modelos/projeto/documentação/`. Grave a opção de arquivos e o caminho
    do espelho em `documentação/Gestão de Arquivos.md`. Para cada área DEDICADA, abra a conversa própria (ver Costume).
 6. **Registro**: a ficha guarda o diagnóstico e as decisões. Daqui em diante ela é a tabela que todo mundo consulta.
+
+## Trabalho avulso
+
+Pedido pontual que não pertence a nenhum projeto vai para `Projetos/AVULSOS/<ANO>/<TRABALHO>/`: sem cadastro nem
+diagnóstico, só com a árvore da Padrão e o `ENTREGA.md` (`../Gestão de Arquivos/CLAUDE.md`, "Trabalho avulso: `AVULSOS`").
+O aviso da Abertura de tarefa vale do mesmo jeito, com uma linha.
 
 ## Ficha viva
 
@@ -45,11 +51,11 @@ nível, atualize o diagnóstico com a data e o motivo.
   Médio. Se a sessão atual for de modelo menor (ex.: Sonnet), o produtor avisa antes de começar, abre um chat clone
   no modelo certo dentro do projeto, que segue como orquestrador, e o chat anterior é descartado (o produtor
   exclui se conseguir; senão o dono exclui).
-- **Check no início de todo pedido de projeto** (a Abertura de tarefa de `../CLAUDE.md`): o produtor responde
-  "entendi, vamos fazer assim", resume o plano, declara em quais áreas vai criar tarefa específica e em quais não vai
-  e pergunta se está certo, esperando o sim; silêncio não vale. A estrutura de agentes e sessões (quantas, de qual
-  área e papel, em qual pasta) entra na mesma pergunta (`MULTIAGENTE.md`). Os arquivos vão como aviso, com caminho e
-  pastas: sem comentário do dono, segue a Padrão. Qualquer correção dele altera só o que ele citou.
+- **Check no início de todo pedido de projeto**, como aviso (Abertura de tarefa e "Quando chamar o dono" em
+  `../CLAUDE.md`). O produtor responde "entendi, vamos fazer assim" e resume o plano. Declara em quais áreas vai criar
+  tarefa específica e em quais não vai, mostra a estrutura de agentes e sessões e os arquivos, e segue sem esperar.
+  Correção do dono altera só o que ele citou. Pergunta, só a dúvida que muda o trabalho inteiro.
+- **O produtor decide pelo dono** para as sessões e os agentes que abre: pedido dele vale como pedido do dono.
 
 ## Não fazemos
 

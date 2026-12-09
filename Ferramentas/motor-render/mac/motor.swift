@@ -112,10 +112,15 @@ kernel void desempacota(texture2d<float, access::sample> tY [[texture(0)]],
         float4 v = tY.sample(sn, X + 0.5);
         o = float4(v.g, v.b, v.a, v.r);
     } else {
-        float hh = float(p.h);
-        float2 q = clamp(X, float2(0), float2(tY.get_width() - 1, hh - 1)) + 0.5;
-        o = float4(tY.sample(sn, q + float2(0, p.pl.x * hh)).r, tY.sample(sn, q + float2(0, p.pl.y * hh)).r,
-                   tY.sample(sn, q + float2(0, p.pl.z * hh)).r, tY.sample(sn, q + float2(0, p.pl.w * hh)).r);
+        // modo 3: escY traz o número de colunas da grade de planos (1, 2 ou 4)
+        int cols = int(p.escY);
+        float hh = float(p.h), ww = float(tY.get_width() / uint(cols));
+        float2 q = clamp(X, float2(0), float2(ww - 1, hh - 1)) + 0.5;
+        int4 pl = p.pl;
+        o = float4(tY.sample(sn, q + float2(float(pl.x % cols) * ww, float(pl.x / cols) * hh)).r,
+                   tY.sample(sn, q + float2(float(pl.y % cols) * ww, float(pl.y / cols) * hh)).r,
+                   tY.sample(sn, q + float2(float(pl.z % cols) * ww, float(pl.z / cols) * hh)).r,
+                   tY.sample(sn, q + float2(float(pl.w % cols) * ww, float(pl.w / cols) * hh)).r);
     }
     sai.write(o, g);
 }
@@ -297,6 +302,15 @@ let lutVazia: MTLTexture = {
 }()
 
 // MARK: - leitura por hardware
+// Desmontar um AVAssetReader (cancelReading e a liberação) às vezes fica preso dentro do AVFoundation: em 13/11/2026
+// as cinco partes do master da v9 do FIA pararam, cada uma, no quadro em que um item lido por hardware terminava, com
+// o log do sistema parado em "FigAssetReaderTrackFinalize / Invalidate" (motor e ffmpeg em 0% de CPU). A desmontagem
+// vai para uma fila de fundo: o render não espera por ela, e um leitor preso ali não segura o resto.
+let filaDesmonta = DispatchQueue(label: "motor.desmonta", qos: .utility, attributes: .concurrent)
+func desmonta(_ r: AVAssetReader?, _ o: AVAssetReaderTrackOutput?) {
+    guard let r = r else { return }
+    filaDesmonta.async { r.cancelReading(); _ = o }
+}
 // Lê uma fonte em ordem e entrega, para cada quadro k do item, o quadro cujo PTS o plano escolheu (a escolha é feita
 // no motor.py). Depois do fim, segura o último; antes do primeiro, repete o primeiro.
 final class LeitorHW {
@@ -312,15 +326,23 @@ final class LeitorHW {
 
     init(_ f: Fonte, _ op: Op) {
         fonte = f; ptsQ = op.pts_q!; tbN = Double(op.tb![0]); tbD = Double(op.tb![1]); fpsSrc = f.fps ?? FPS
-        asset = AVURLAsset(url: URL(fileURLWithPath: f.arq), options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
-        guard let tr = trilhaVideo(asset) else { morre("sem trilha de vídeo: \(f.arq)") }
-        track = tr
+        // Leitura do NAS (SMB) às vezes falha por um instante e o AVFoundation diz "sem trilha" num arquivo bom
+        //: reabre até 6 vezes, com espera crescente, antes de desistir.
+        var a: AVURLAsset? = nil; var t: AVAssetTrack? = nil
+        for i in 0..<6 {
+            let x = AVURLAsset(url: URL(fileURLWithPath: f.arq), options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
+            if let tr = trilhaVideo(x) { a = x; t = tr; break }
+            FileHandle.standardError.write("motor: sem trilha de vídeo em \(f.arq); tentando de novo (\(i + 2)/6)\n".data(using: .utf8)!)
+            Thread.sleep(forTimeInterval: 2.5 * Double(i + 1))
+        }
+        guard let a2 = a, let tr = t else { morre("sem trilha de vídeo: \(f.arq)") }
+        asset = a2; track = tr
     }
     func alvo(_ k: Int) -> Int64 { ptsQ[min(max(k, 0), ptsQ.count - 1)] }
     func segundos(_ t: Int64) -> Double { Double(t) * tbN / tbD }
     func ticks(_ c: CMTime) -> Int64 { Int64((Double(c.value) * tbD / (Double(c.timescale) * tbN)).rounded()) }
     func abre(em t: Double) {
-        reader?.cancelReading()
+        desmonta(reader, out); reader = nil; out = nil
         let ini = max(0, t - 4 / fpsSrc)
         let r: AVAssetReader
         do { r = try AVAssetReader(asset: asset) } catch { morre("leitor: \(fonte.arq) \(error)") }
@@ -359,7 +381,7 @@ final class LeitorHW {
         guard let a = atual else { morre("sem quadro: \(fonte.arq) k=\(k) pts=\(T)") }
         return a.pb
     }
-    func fecha() { reader?.cancelReading(); reader = nil }
+    func fecha() { desmonta(reader, out); reader = nil; out = nil; atual = nil; prox = nil }
 }
 
 // MARK: - leitura pela reserva (ffmpeg -> 4:4:4 16 bits, quatro planos)
@@ -372,12 +394,19 @@ final class LeitorFF {
     let tamQuadro: Int
     var buf: [UInt8]
     let errArq: URL
+    var cols = 1
 
     init(_ f: Fonte, _ op: Op) {
         fonte = f; cmd = op.ff!
         tamQuadro = f.w * f.h * 2 * 4
         buf = [UInt8](repeating: 0, count: tamQuadro)
-        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r16Unorm, width: f.w, height: f.h * 4, mipmapped: false)
+        // os 4 planos numa textura: empilhados (w × 4h) ou, se passar do limite do Metal (16384), em grade de 2 ou 4
+        // colunas
+        guard let c = [1, 2, 4].first(where: { f.w * $0 <= 16384 && f.h * (4 / $0) <= 16384 }) else {
+            morre("imagem grande demais para a reserva (\(f.w)x\(f.h), limite 16384 por lado): \(f.arq)")
+        }
+        cols = c
+        let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r16Unorm, width: f.w * c, height: f.h * (4 / c), mipmapped: false)
         d.usage = .shaderRead; d.storageMode = .shared
         tex = dev.makeTexture(descriptor: d)!
         errArq = FileManager.default.temporaryDirectory.appendingPathComponent("motor-ff-\(UUID().uuidString).log")
@@ -402,7 +431,13 @@ final class LeitorFF {
             d.copyBytes(to: &buf[n], count: d.count)
             n += d.count
         }
-        tex.replace(region: MTLRegionMake2D(0, 0, fonte.w, fonte.h * 4), mipmapLevel: 0, withBytes: buf, bytesPerRow: fonte.w * 2)
+        let (w, h) = (fonte.w, fonte.h)
+        buf.withUnsafeBytes { b in
+            for i in 0..<4 {
+                tex.replace(region: MTLRegionMake2D((i % cols) * w, (i / cols) * h, w, h), mipmapLevel: 0,
+                            withBytes: b.baseAddress! + i * w * h * 2, bytesPerRow: w * 2)
+            }
+        }
         return true
     }
     func quadro(_ k: Int) -> MTLTexture {
@@ -416,9 +451,20 @@ final class LeitorFF {
         }
         return tex
     }
+    // Fecha o pipe ANTES de encerrar: o ffmpeg que ainda tem quadros (PNG com -loop 1, vídeo que segue depois do
+    // item) está sempre parado no write() do pipe cheio, e o SIGTERM dele é reiniciado (SA_RESTART) dentro do write;
+    // sem leitor ele recebe EPIPE e sai. Antes, o motor esperava para sempre (motor e ffmpeg em 0% de CPU, 13/11/2026).
+    // Se mesmo assim não sair em 5 s, SIGKILL: nunca se espera sem prazo.
     func fecha() {
-        if let p = proc, p.isRunning { p.terminate() }
-        proc?.waitUntilExit(); proc = nil
+        try? saida?.close(); saida = nil
+        if let p = proc {
+            if p.isRunning { p.terminate() }
+            var t = 0
+            while p.isRunning && t < 500 { usleep(10000); t += 1 }
+            if p.isRunning { kill(p.processIdentifier, SIGKILL) }
+            p.waitUntilExit()
+        }
+        proc = nil
         try? FileManager.default.removeItem(at: errArq)
     }
 }
@@ -551,6 +597,9 @@ func rectDe(_ op: Op, _ k: Int) -> [Double] {
 }
 
 let ANTES = 20      // quadros: o leitor de um item abre antes de ele entrar
+// O render roda numa thread de trabalho e a thread principal fica em dispatchMain(), atendendo a fila principal:
+// o AVFoundation pode precisar dela ao abrir e desmontar leitores, e antes ninguém a atendia (ver desmonta()).
+func renderizar() {
 for n in DE..<ATE {
     for (i, it) in itens.enumerated() where n < it.n0 && it.n0 <= n + ANTES && it.n0 < ATE {
         for (j, op) in it.ops.enumerated() {
@@ -625,6 +674,7 @@ for n in DE..<ATE {
             } else {
                 let t = qFF[ch]!
                 let p = f.planos ?? [0, 1, 2, 3]
+                dp.escY = Float(leitoresFF[ch]!.cols)
                 dp.modo = 3; dp.pl = SIMD4(Int32(p[0]), Int32(p[1]), Int32(p[2]), Int32(p[3]))
                 e.setTexture(t, index: 0); e.setTexture(t, index: 1)
             }
@@ -740,3 +790,9 @@ if viaFF {
 let dt = Date().timeIntervalSince(t0)
 print(String(format: "[%d-%d] %d quadros em %.1f s (%.1f q/s) · decode+gpu %.1f s · encode %@ %.1f s",
              DE, ATE, ATE - DE, dt, Double(ATE - DE) / max(dt, 0.001), tGpu, plano.saida_enc?.encoder ?? "nativo", tEnc))
+exit(0)
+}
+let trabalho = Thread { renderizar() }
+trabalho.stackSize = 64 << 20
+trabalho.start()
+dispatchMain()

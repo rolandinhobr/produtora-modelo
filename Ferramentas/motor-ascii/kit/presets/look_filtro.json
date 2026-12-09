@@ -1,0 +1,107 @@
+{
+"textura": {
+"ativo": false
+},
+"tiltshift": {
+"forca": 0
+},
+"filtro": {
+"celula": 6,
+"proporcao": 1.6667,
+"celulaFina": 0.5,
+"amostra": "media",
+"agudo": 0.7,
+"tonal": "ombro",
+"tintaSombra": [
+0.008,
+-0.004,
+0.045
+],
+"satFinal": 1.0,
+"saturacao": 1.0,
+"exposicao": 1.0,
+"levantar": 0.0,
+"veu": {
+"forca": 0
+},
+"aditivo": 0.2,
+"meioTom": 0.6,
+"corClara": "#ffffff",
+"corGlifo": [
+1.0,
+0.95,
+0.84
+],
+"lum": [
+0.18,
+0.86
+],
+"classes": {
+"bitmap": true,
+"jitter": 0.12,
+"rampas": [
+"      ",
+" .:+*#",
+"'.:,`b",
+"!|l1I|",
+"oo*%&@",
+",'\"^/|",
+"ooO0Q@",
+".-=|/H",
+".:-=+#",
+".-~^/#",
+".:+#%@",
+".-~-=~"
+],
+"dens": [
+0,
+1,
+0.72,
+1,
+1,
+1,
+1,
+1,
+1,
+1,
+1,
+1
+],
+"forca": [
+0,
+0.3,
+0.6,
+1,
+1,
+1,
+1,
+0.8,
+0.55,
+0.6,
+1,
+0.7
+],
+"jitterChao": 0.75
+},
+"foco": {
+"fora": 0.35,
+"satFora": 0.88,
+"papelFora": 0.05,
+"papel": [
+0.925,
+0.875,
+0.753
+],
+"nest": true
+},
+"perto": [
+14,
+30
+]
+},
+"luz": {
+"oclusao": 1.0,
+"raioOclusao": 1.4,
+"bloom": 0.0
+}
+}

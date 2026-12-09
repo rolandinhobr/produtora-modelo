@@ -13,12 +13,42 @@ a cópia de fora e a vitrine, e quem manda para lá é o próprio NAS. Nenhuma m
   (`../CLAUDE.md`, Abertura de tarefa) a sessão mostra o caminho no NAS, as pastas e o que vai para onde. Sem
   comentário do dono, segue a Padrão; se ele mudar algo, muda só isso e grava na `documentação/Gestão de Arquivos.md`
   do nível certo; se o assunto pedir conversa mais longa, abre-se uma sessão aqui, na pasta da área e no grupo
-  "Produtora · Gestão de Arquivos".
+  "Produtora - Gestão de Arquivos".
 - A opção fica em `documentação/Gestão de Arquivos.md` da frente (ou do projeto, se valer para todas as frentes;
   molde em `_modelos/projeto/documentação/`) e anotada na ficha. Daí em diante, tudo daquele nível segue essa opção.
 - Entrega que precisar de outra lógica ganha o mesmo arquivo na `documentação/` dela, que soma à do projeto.
 - **Fim do projeto**: a documentação vai para o arquivo (`Projetos/_arquivo/` e `<Área>/_arquivo/`, com uma linha no
   `ÍNDICE.md` de cada um), como manda o documento-mãe em Arquivo de documentação.
+
+## Trabalho avulso: `AVULSOS`
+
+Trabalho pontual que não pertence a nenhum projeto (uma correção num vídeo que chegou solto, um arquivo convertido, um
+teste) mora no projeto **`AVULSOS`**, na Padrão, como qualquer outro. Assim Mac e PC puxam do mesmo lugar no NAS, e o
+trabalho sobe ao Drive e fica no histórico.
+
+- **Caminho:** `Projetos/AVULSOS/<ANO>/<TRABALHO>/`, em que cada trabalho é uma frente com uma entrega só, de mesmo nome
+  e em MAIÚSCULAS. A mesma árvore vale no `ACERVO`, na `BANCADA` e no Drive:
+
+```
+Projetos/AVULSOS/
+├── FICHA.md                  o que é este projeto; não muda por trabalho
+└── 2026/
+    └── BANANAS TIKTOK/
+        ├── BRUTOS  ARTE  [COMPARTILHADO] ENTREGAS      atalhos para o ACERVO (ROTEIRO só se houver)
+        └── EDIÇÃO/
+            └── BANANAS TIKTOK/
+                ├── ENTREGA.md         o pedido, o que foi feito, fontes e versões
+                ├── saida              atalho para o ACERVO: versão para revisão e final
+                └── trabalho           atalho para a BANCADA: intermediário, teste, geração de IA
+```
+
+- **Na hora em que começa:** o arquivo recebido vai para `BRUTOS` (cópia; o que está em `Downloads` fica onde está), e o
+  processamento lê e grava nessas pastas, nunca em scratchpad, `Downloads` ou área da Ponte. Só o `ENTREGA.md` é
+  obrigatório; não há `FICHA.md` da frente nem diagnóstico de áreas.
+- **Aprovação e limpeza:** iguais às de qualquer projeto (passo 5 da Padrão e Limpeza automática).
+- **Avulso que cresce:** se aparecer série, cliente ou um segundo pedido da mesma marca, o trabalho passa a um projeto de
+  verdade, pelo cadastro do produtor.
+- Avulso de um projeto que já existe não vem para cá: é entrega daquele projeto.
 
 ## Inegociáveis
 
@@ -30,12 +60,12 @@ a cópia de fora e a vitrine, e quem manda para lá é o próprio NAS. Nenhuma m
 - **Quem manda ao Drive é o NAS**, pela tarefa "PRODUTORA ROLANDINHO" do Cloud Sync (`ACERVO` →
   `Drive/TRABALHO/PRODUTORA ROLANDINHO`), em "Carregar apenas alterações locais" com "Não remova os arquivos da pasta de
   destino quando forem removidos da pasta de origem". É essa segunda opção que deixa limpar o NAS sem apagar o Drive:
-  antes de qualquer limpeza, confira que ela continua ligada (`sync_direction = 4`, ver Rotina mensal).
+  antes de qualquer limpeza, confira que ela continua ligada (`sync_direction = 4`, ver Limpeza automática).
 - **As outras tarefas do Cloud Sync não se mexem** (`/video/BACKUP LUCAS APE`, `/INFINITAMENTE/UPLOAD`,
   `/NAS ROLANDINHO/EDIÇÃO`): não são da Produtora. A do INFINITAMENTE é de mão dupla: apagar lá no
   NAS apaga no Drive.
-- **Nada sai do NAS sem estar no Drive**, conferido arquivo por arquivo (caminho, tamanho e checksum) e com o sim do
-  o dono; sai sempre para a Lixeira do NAS (`#recycle`), nunca com `rm`. Caminho: a Rotina mensal (abaixo).
+- **Nada sai do NAS sem estar no Drive**, conferido arquivo por arquivo (caminho, tamanho e checksum), e só depois de 30 dias
+  sem ninguém mexer. Desde 15/11/2026 é automático, sem o sim do dono (Limpeza automática, passo 6, abaixo).
 - Arquivo de saída para o cliente: `AAAAMMDD_{job}_v{N}.{extensão}`. O aprovado leva `vFinal` no lugar de `v{N}`.
 - Mídia nunca vai pelo Git; documento de decisão (ficha, `documentação/`, `ENTREGA.md`, pedidos) nunca sai do Git.
 - **A documentação é a mesma no Mac e no PC**, nas duas contas: produtora e `~/.claude` se sincronizam sozinhos pelo
@@ -57,6 +87,8 @@ a cópia de fora e a vitrine, e quem manda para lá é o próprio NAS. Nenhuma m
 
 ## Costume / Gosto e referências
 
+- **Ver o resultado também é direto do NAS:** o dono recebe o link do `Ferramentas/nas/video-link` (original, em
+  streaming, sem cópia local); detalhes e a cópia de celular opcional em `../CLAUDE.md`, "Link de arquivo para o dono".
 - **Ler direto do NAS é o normal**, também para editar. Medido em 29/10/2026 (piloto do EP 07, 3 câmeras 4K com 26 MB/s
   juntas): cada máquina lê ~100 MB/s do NAS (os dois cabos dele estão juntos, ALB), o Resolve do Mac e o do PC abrem e
   renderizam o projeto sem copiar nada, e a Sony 4:2:2 decodifica só ~15% mais devagar que do SSD.
@@ -138,32 +170,47 @@ no Drive de cada arquivo que subiu; é por ele que se confere (`Ferramentas/nas/
    e mídia otimizada (Resolve: Playback > Delete Render Cache > All). Nada que impeça reabrir o projeto sai: projeto e
    `.drp`, bruto, proxy, render usado na timeline, still, LUT, fonte. Na dúvida se o projeto usa um arquivo, pergunte.
 5. Depois, o arquivo de documentação (Como funciona, acima).
-A cópia no NAS **não** sai na aprovação: sai na Rotina mensal, depois de conferida no Drive.
+A cópia no NAS **não** sai na aprovação: sai na limpeza automática (passo 6), depois de 30 dias parada e conferida no Drive.
 Qualquer sessão faz a limpeza e o `nas.py` sem pedir licença: o `~/.claude/settings.json` libera o `ssh` do NAS e o
 `nas.py`, também no modo automático.
 
-**6. Rotina mensal: limpeza do NAS.** No dia 1 de cada mês uma tarefa agendada do app abre a
-rotina (começou mensal; o dono encurta se o NAS encher). Passo a passo em `Ferramentas/nas/ROTINA.md`:
-1. `nas.py candidatos`: entregas e pastas do `ACERVO` sem mudança há 30 dias ou mais, com o estado do `ENTREGA.md` e o
-   tamanho. Entra só o que terminou (aprovado, publicado ou parado de vez); na dúvida, fica.
-2. `nas.py conferir`: para cada candidato, confere que a tarefa 22 continua só envio e sem apagar no destino, e que cada
-   arquivo está no registro do Cloud Sync com o mesmo tamanho e o mesmo md5 do arquivo no NAS (o md5 do NAS se calcula
-   na hora). Um arquivo que falhe segura a pasta inteira.
-3. Relatório ao dono: o que é, quanto ocupa, conferido ou não. **Só sai com o sim dele**, item por item.
-4. `nas.py limpar --plano <arquivo> --sim`: move o que ele aprovou para a Lixeira do NAS (`#recycle`, mesmo caminho) e
-   repõe os atalhos de `Projetos/` apontando para a pasta do Drive (somente on-line), para o material continuar
-   achável.
-5. `BANCADA` de entrega já aprovada aparece no relatório como esquecida (passo 5 da Aprovação não feito).
-6. `nas.py repetidas`: pasta ou arquivo que ficou duas vezes no Drive (o Drive aceita nomes iguais na mesma pasta; o
-   Mac mostra "envio 2", "c3b (1).png"). Fica sempre a cópia que o NAS usa; a outra sai com o sim do dono.
+**6. Limpeza automática do NAS.** Toda semana, sem perguntar (launchd `br.rolandinho.nas-auto`, domingo 4h, independe de conta e do app; ver `Ferramentas/nas/ROTINA.md`):
+`Ferramentas/nas/nas.py auto --executar`. O NAS fica sempre limpo, o que importa está sempre no Drive e nada sai antes
+de 30 dias sem ninguém mexer. Uma decisão não se toma duas vezes: o que a aprovação, uma migração ou uma limpeza já
+mandou para a Lixeira não volta a ser deliberado, só checado (o dono: "não pode ter redundância de hierarquia").
+1. **Subida ao Drive (checagem).** Todo arquivo do `ACERVO` com mais de 48 h tem que estar no Drive com o mesmo tamanho
+   (registro do Cloud Sync; o que não está nele, como arquivo que já existia no Drive antes do NAS, se confere direto
+   no Drive pela API); o que faltar vira **alerta** no relatório e não sai do NAS. A tarefa 22 tem que continuar só
+   envio e sem apagar no destino, senão tudo para (`PARE`).
+2. **BANCADA parada há 30 dias passa ao `ACERVO`** e sobe ao Drive, aprovada ou não, com o atalho trocado: nada fica
+   para sempre sem cópia. Unidade = cada `trabalho/` e cada pasta de `_SEM PROJETO`.
+3. **`ACERVO` parado há 30 dias sai do NAS**, entrega ou pasta de mídia, se cada arquivo bater no Drive (tamanho e md5,
+   calculado na hora, pelo registro ou direto no Drive); falhou um, a pasta fica. Vai para a Lixeira e os atalhos de `Projetos/` passam a apontar para o
+   Drive (somente on-line). "Parado" conta arquivo e pasta: a limpeza da aprovação e o `aprovar` reiniciam a carência.
+4. **A Lixeira se esvazia** (da Produtora e da Ponte), arquivo por arquivo, nunca `rm -r`, sem deliberar. Duas
+   checagens, sem chamar o dono:
+   - **7 dias na Lixeira** antes de apagar (livro-razão em `PRODUTORA ROLANDINHO/.lixeira-visto.json`): uma semana para
+     alguém notar um erro de sessão ou de migração.
+   - **Resgate:** final, bruto, roteiro ou arquivo de projeto (`[COMPARTILHADO] ENTREGAS`, `saida/`, `BRUTOS`, `ROTEIRO`,
+     `.drp`, `.prproj`, `.aep`, `.fcpxml`, `.otio`, `.blend`) que não está no Drive com o mesmo tamanho volta ao `ACERVO`,
+     em `_RESGATE DA LIXEIRA/` (mesmo caminho), e o Cloud Sync o sobe; depois sai do NAS pela regra normal. Dentro de
+     `trabalho/` e na `BANCADA`, só arquivo de projeto conta (o "saida" ali é intermediário). Se não der para mover,
+     fica na Lixeira. O rclone do Mac só lê o Drive: quem grava lá é sempre o Cloud Sync.
+   Render, intermediário e teste saem direto.
+5. **Relatório depois**, em `Gestão de Arquivos/rotina-nas/AAAA-MM-DD.md`: espaço antes e depois, o que passou, o que
+   saiu, o que ficou e por quê, alertas. O dono só é chamado em alerta, `PARE` ou NAS ainda acima de 90%.
+`nas.py auto` sem `--executar` simula e grava `AAAA-MM-DD_simulacao.md`. Duas rodadas nunca rodam juntas (trava em
+`~/.local/state/nas-auto.lock`; 15/11/2026 a tarefa agendada e uma sessão rodaram ao mesmo tempo). `nas.py repetidas` continua manual.
+Consequência para as sessões: a Lixeira não é lugar de guardar. O que pode precisar de volta não vai para lá.
 
 **Riscos.**
-- RAID 5 não é backup. A cópia de fora é a do Drive, e só do `ACERVO`: a `BANCADA` não tem cópia até a aprovação. O
-  que for caro de refazer e precisar de cópia antes, pergunta-se ao dono.
+- RAID 5 não é backup. A cópia de fora é a do Drive, e só do `ACERVO`: a `BANCADA` não tem cópia até a aprovação ou
+  até 30 dias parada (passo 6). O que for caro de refazer e precisar de cópia antes, passa-se ao `ACERVO` na hora.
 - Em 29/10/2026 o NAS acusou queda de energia anormal, com o cache de SSD em leitura e gravação: o DSM pediu depuração
   de dados. Nobreak para o NAS está recomendado; a depuração automática roda todo mês.
-- A Lixeira do NAS só libera espaço quando se esvazia: a regra de esvaziar sozinha (sugestão: 30 dias) é escolha do
-  o dono no DSM.
+- A Lixeira do NAS se esvazia toda semana (passo 6): o que vai para lá deixa de existir entre 7 e 14 dias depois. Final,
+  bruto e projeto sem cópia no Drive são resgatados antes; o resto (render, intermediário) não volta.
+- `nas.py purgar` só mexe na Lixeira da Produtora. As pastas antigas do NAS (BACKUPS, LOG, etc.) não seguem este fluxo.
 - Fora de casa o atalho para o NAS não abre (ver Costume).
 - Mexer no NAS por SSH (`mv`, `mkdir`) muda a árvore "por baixo" do Mac: o cliente SMB dele pode passar a não achar os
   nomes acentuados em NFC. Atalho em NFD não sofre (passo 1). Não tente "renovar o cache" criando e apagando pastas,

@@ -14,7 +14,7 @@ Referências (acervo): `2026-11-01-mundo-em-ascii-colorido-diorama-3d-buildwiths
 
 ```
 Ferramentas/motor-ascii/motor mundo <cena.json> [--saida x.mp4] [--formato 9:16] [--duracao s] [--semente n]
-                                     [--celula px] [--quadro n --png x.png] [--de n --ate n] [--perfil master|previa]
+                                     [--celula px] [--quadro n --png x.png] [--de n --ate n] [--perfil master|previa] [--4k | --altura 2160]
                                      [--sem-ascii]
 Ferramentas/motor-ascii/motor filtro <vídeo|imagem> [--saida x] [--celula px] [--rampa "..."] [--tiltshift px] [--altura px]
 Ferramentas/motor-ascii/motor ver <cena.json>          servidor local para ver a cena tocando ao vivo no navegador
@@ -26,9 +26,12 @@ Ferramentas/motor-ascii/motor ver <cena.json>          servidor local para ver a
   gente andando; o esperado é nenhum, fora o que acontece num corte de câmera de propósito. Não sabe de oclusão: quem some
   atrás de uma parede também aparece na lista (confira o quadro).
 - O render é quadro a quadro e determinístico: o quadro N depende só da cena e de N. Sai a 60 qps por padrão.
+- **4K de verdade (regra do canal):** `--4k` ou `--altura 2160` (a altura é o lado menor: 3840×2160 e, com `--formato 9:16`, 2160×3840). O quadro nasce na resolução pedida, com a mesma composição do 1080p. `filtro.celula` continua em px de 1080p: em escala inteira a célula é exatamente N vezes a de 1080p (mesmas colunas e linhas, mesmo sorteio por célula) e a letra 5×7 passa por Scale2x, que limpa a diagonal sem mudar o desenho. Também acompanham a escala o grão, as linhas e letras das caixas da abertura, o raio da fusão e do filtro do GTAO, o bloom e a textura da página do livro (6144 px). Provado em 06/11 com quadros do EP 01: 1080p igual byte a byte ao motor anterior e 4K com diferença média de 0,05 a 1,2/255 por célula contra o 1080p.
+- O `Math.random` da página tem semente fixa desde 06/11. Antes, o ruído do GTAO mudava a cada execução (até 19% dos pixels diferentes entre duas execuções do mesmo quadro), o que também faria render em pedaços emendar com salto.
 - O encode segue o veredito do `/gpu` (`gpu encode <perfil>`); sem veredito, a CPU, com aviso. A imagem é feita pela
   GPU (WebGL no Chrome sem janela; no Mac, Metal).
-- Antes de render longo, `pc onde render` (Ponte). O motor ainda só está instalado no Mac.
+- Antes de render longo, `pc onde render` (Ponte). O motor está instalado no Mac e no PC (ver "Render no PC").
+- `--hash inteiro` (ou `filtro.hash`): sorteio igual em qualquer GPU, ver "Render no PC". `--enc "<opções do ffmpeg>"` troca o codificador.
 
 ## Cena (JSON)
 
@@ -98,6 +101,7 @@ umas 50.
 - `motor.mjs` (comando), `pagina/` (`mundo.js` o diorama, as salas e a câmera, `pos.js` tilt-shift, ASCII e textura,
   `batalha.js` os bonecos e o confronto, `abertura.js` a passagem do texto para o mundo, `motor.js` a página com luz, máscara e direção, `temas.js` cores e espécies), `cenas/` (exemplos), `profundidade.py`
   (mapa de profundidade de foto), `segmentar.py` (silhuetas, SAM 2), `camadas.py` (planos), `preencher.py` (fundo limpo, LaMa); os do PC rodam pela Ponte, `baixar.sh` (refaz o download dos pacotes CC0).
+- `kit/`, `lote.py`, `conferir.py`, `fontes/`: ver "Kit do formato" e "Render no PC", no fim deste arquivo. `pagina/formacoes.js`: quadrado de infantaria, liteira, kallanka e ushnu. `pagina/hash.js`: sorteio por GPU.
 - `apoio/`: medições de um render, para conferir sem depender do olho. `medir_saltos.py <vídeo> <de> <até>` (quadro
   que salta contra os vizinhos, em ×), `medir_vai_volta.py <vídeo> <de> <até>` (quadro que vai e volta, por região, o
   pisca), `medir_foto.py <imagens>` (brilho, contraste, sombras, vinheta, para comparar com a referência).
@@ -105,9 +109,9 @@ umas 50.
   Kenney Mini Characters, Quaternius Stylized Nature, todos CC0, com `inventario.json`), `saida/` (renders).
   Numa máquina nova: `cd .ferramentas/motor-ascii && npm i three@0.171.0 puppeteer-core@24` e `baixar.sh`.
 
-## Novidades do EP 01 de Canudos
+## Novidades da primeira série
 
-Exemplo completo de uso: `Projetos/CANAL HISTÓRIA/2026/E SE TIVESSEM VENCIDO/EDIÇÃO/EP 01 - Canudos/trabalho/cenas/gerar.py`
+Exemplo completo de uso: `Projetos/<PROJETO>/<ANO>/<FRENTE>/EDIÇÃO/<ENTREGA>/trabalho/cenas/gerar.py`
 (17 cenas geradas por script, com cada evento ancorado numa palavra da narração).
 
 | Campo | O que é |
@@ -146,7 +150,7 @@ Cuidados aprendidos: confira as câmeras do mundo antes do render com um script 
 (Catmull-Rom centrípeta + tempo "fluido") contra o relevo e as igrejas (ex.: `cenas/conferir_camera.py` do EP 01); chave
 a menos de 1 s de outra vira chicote; evento do mundo antes de `tau` 0 (a passagem ainda cobre o mundo) não aparece.
 
-Revisão agressiva do EP 01. Exemplo: `.../EP 01 - Canudos/trabalho/cenas4/gerar.py` e `base.py`.
+Revisão agressiva do EP 01. Exemplo: `.../<ENTREGA>/trabalho/cenas4/gerar.py` e `base.py`.
 
 | Campo | O que faz |
 |---|---|
@@ -161,7 +165,8 @@ Revisão agressiva do EP 01. Exemplo: `.../EP 01 - Canudos/trabalho/cenas4/gerar
 | `porteiras`, `casas`, `muros`, `lagos` (`surge`), `rocas`, `rebanhos` | objetos de cena |
 | `tropas` `{pontos, n, inicio, vel, espaco, escala, para, quedas: {i: t}, cores, corCarga, t0, velAntes}` | burros ou boiada; até `t0` andam a `velAntes` e dali em diante a `vel` (o estouro) |
 | `fogos`, `claroes`, `onibus`, herói `pose: 'sentado'`, `dy`, `some` | fogo com fumaça, clarão de tiro, ônibus na estrada |
-| livro, marca `apaga` `{t, dur, espalho, lado, fica, sentido}` | o texto da página some, menos a palavra `fica`; `sentido: -1` faz o texto voltar |
+| livro, marca `apaga` `{t, dur, espalho, lado, fica, sentido}` | o texto da página some, menos a palavra `fica`; `sentido: -1` faz o texto voltar. Com `imagem: id`, só aquele desenho e a legenda dele. Com `linhas: true`, uma linha por vez, da esquerda para a direita (`sentido: -1`: o texto volta assim). Com `lapis: true`, cobre também o lápis e as notas (sem isso eles ficam por cima) |
+| livro, marca `desenha` `{t, dur, espalho, lado, imagem: id, comeca: [u, v], fundo, sentido}` | o desenho se faz traço a traço: uma pena anda pela tinta, seguindo a linha, a partir de `comeca` (padrão: o meio; a moldura fica para o fim). Antes de `t` a imagem não aparece. A partir de `fundo` (0,92 do tempo), entra o resto da imagem e a legenda; `legenda: true` deixa a legenda na página o tempo todo. `sentido: -1` desfaz. Na mesma imagem, vale a última marca que já começou: dá para apagar e depois desenhar. Serve para gravura e bico de pena; foto escura vira mancha. Conte 5 a 8 s por desenho |
 | `abertura.prelude` negativo (`-fim`) | a cena começa já no mundo e só sai pelo livro, sem entrada |
 | `filtro.palavra` `{classe, classe2, texto, forca}` | nas células desse material a letra soletra o texto em vez de sair da rampa (a cidade escrita com o próprio nome) |
 | `filtro.foco.soGente`, `foco.fora` | no foco a grade só se divide onde há gente e o resto fica em letra cheia; fora, só a fração `fora` das letras continua |
@@ -221,3 +226,106 @@ O sorteio do mundo não muda: escolher lugares usa um sorteio próprio, e a cena
 do EP 01 nascia no meio da estrada e passou a descer de fora. Troca de uma coisa por outra (`some` + `aparece` com `cresce: 0`) só
 num corte de câmera. Quem entra numa casa (`casas[].abre` + `some`) some atrás da parede: o `some` vem depois que ele passou da
 porta.
+
+## Render no PC e em lote
+
+- **Instalação:** o código vem pelo Git; no PC, `.ferramentas/motor-ascii` (`npm ci`, assets) e `.ferramentas/chrome` (chrome-headless-shell 152.0.7977.30). Na RTX 5080 por D3D11. Caminhos do Mac nas cenas viram o NAS sozinhos (`noPC` em `motor.mjs`): `trabalho/` vai à BANCADA, `BRUTOS`, `ARTE` e `saida` ao ACERVO.
+- **Velocidade em 4K:** um processo faz ~2,7 q/s no PC e 2,4 no Mac, com qualquer codificador. O limite é levar o quadro da GPU ao Node. Enviar por `fetch` em vez de WebSocket travava em 4K e foi abandonado. O ganho vem de vários processos, sem dobrar linearmente: 4 no PC deram 4,8 q/s em 8 s de batalha, e 3,6 q/s numa cena completa de 26 s com o PC só nisso (1.560 quadros em 431 s, tempos regulares na emenda). Conte 3 a 5 h para 50 mil quadros.
+- **`lote.py <pasta das cenas> --saida <pasta> --4k --procs 4 --local <disco rápido>`:** cada cena em pedaços de 600 quadros, N processos, emenda sem recodificar, confere contagem e tamanho e refaz pedaço que falhar ou travar (até 3 vezes). Cena pronta só não refaz se tiver o tamanho e os quadros pedidos; com `--local`, pedaço pronto é aproveitado. Pedaço fica no disco local; o C: do PC tem pouco espaço, então só a saída vai ao NAS.
+- **Codificador:** no PC, `h264_nvenc` p6 cq16 (SSIM 0,9984, PSNR 55,9 dB contra referência sem perda, ~106 Mb/s); o x264 medium a 80 Mb/s deu 0,9973 e 52,8 dB, no mesmo tempo. No Mac o `lote.py` usa x264 veryfast crf 15. O `gpu encode master` continua sem veredito para 4K.
+- **Mac × PC não bate byte a byte.** Composição, gente, câmera e brilho médio são os mesmos, mas a GPU arredonda diferente. Em 4K, com as mesmas cenas congeladas: no sorteio antigo, 27,5 e 34,3 dB, com diferença média de 2,03 e 1,26/255 por célula; com `filtro.hash: 'inteiro'`, 37,2 e 40,5 dB, com 0,45 e 0,34/255. O `hash` muda o desenho das letras em relação ao sorteio antigo, por isso o EP 01 não usa. **Divida o trabalho entre máquinas por cena, nunca dentro de um plano.**
+- **Compressão de plataforma (simulada, 07/11, 4 s de batalha em 4K, sem upload real):** VP9 a 20 Mb/s e AV1 a 14 Mb/s mantêm célula e ponto de letra; 1080p a 4 Mb/s borra a multidão e amassa a letra. Quem vê em 1080p no YouTube perde parte da letra.
+- **Fontes:** cena sem `cena.fontes` e com livro, abertura ou inscrição não roda no PC (sai com código 3): Baskerville e Bradley Hand só existem no macOS. O EP 01 e o vertical ficam no Mac nessas cenas. O kit usa Libre Baskerville e Caveat (licença OFL, `fontes/`), que vão junto com o motor.
+
+## Kit do formato
+
+Episódio novo não copia o `gerar.py` do EP 01: importa o kit. Molde completo: `kit/modelo/gerar.py`, com `kit/modelo/textos/pt.json` e `en.json`.
+
+| Peça | Onde |
+|---|---|
+| `Episodio(trabalho, lingua, tema, semente)` | lê `textos/<lingua>.json` e `voz/<lingua>/`, grava `cenas_<lingua>/`, `montagem.json` e `extras.json` |
+| `ep.t("chave")` | toda palavra da cena; chave faltando é erro, e `conferir.py --textos` acusa língua incompleta |
+| `ep.voz(bloco, ...)`, `.t("palavra")` | tempo de cada palavra da voz |
+| `palavra_mundo`, `L_livro`, `pag`, `txt`, `cita`, `mao`, `img`, `nota`, `escrito` | livro e palavra que vira mundo |
+| `ep.cena_foto`, `voo_foto`, `voz_na_foto`, `ep.foto_ida`, `ep.sala` | costura foto, livro e mundo |
+| `ep.janela_e_se` + `node kit/etiqueta.mjs "WHAT IF" x.png --altura 2160` | etiqueta E SE por língua, em 4K |
+| `ceu_e_se(t_sai)` | fato com céu de papel, suposição com céu pintado |
+| `rel`, `placar(a, b, pos, largura, t, sub, e_se)`, `lados(batalha, (a, b), t)` | relevo, placar e batalha com os lados rotulados |
+| `K`, `cam`, `F`, `F0`, `LER`, `HEAD`, `FOTO` | câmera e foco tipográfico |
+| `DIA`, `AMANHECER`, `CREPUSCULO`, `POENTE`, `NOITE` | luzes do canal. Fora do tema `sertaoPapel`, vale só a luz: chão e vegetação são do tema |
+
+As funções são as do EP 01, conferidas caso a caso (mesma entrada, mesmo JSON). Episódio novo sai com `filtro.hash: 'inteiro'`; o EP 01 não usa, para não mudar.
+
+## Mundos do lançamento
+
+`kit/mundos.py`. Tudo isto é aditivo: cena antiga sai igual, byte a byte.
+
+| EP 02, Cajamarca | |
+|---|---|
+| tema `andes` | puna, capim e rocha pela altura (`tema.alturas [{de, ate, cor, borda}]`). Neve só com `temaExtra=NEVE`: as serras de Cajamarca não têm neve permanente (conferir no dossiê) |
+| `ANDES` e, à parte, `mundo.terracos [{pos, raio, passo, muro, verde}]` | cordilheira; andenes pintados com muro e patamar verde |
+| `cajamarca(centro, lado)` | devolve os campos da cena e as clareiras: muro, 3 kallankas, ushnu |
+| `cajamarca_triangular(centro, lado)` | devolve `(campos, mundo, kallankas)`: praça triangular, muro baixo de terra com poucas portas, 2 kallankas de vãos reais e fortim com escada (`ushnus[].escada`) |
+| `saida_kallanka(k, porta, destino, n, t0, vel)` | cavalaria que sai do escuro pelo vão; vai em `cena.cavalaria` (`cavalaria[].t0`: hora da largada) |
+| `varredores(pontos)` | fila curvada na frente da liteira (pose `varre`) |
+| `anel_de_fogo(centro, raio, n, surge, apaga)` | `cena.fogueiras`: fogo nascendo e apagando um a um, por ângulo; `tam` 0,4 é para câmera a ~300. Campos: `anel` ou `area` ou `pontos`, `ordem: 'sorte'` |
+| `cena.acampamentos [{area: [x, z, rx, rz], n, tam, cores}]` | milhares de barracas numa malha só, em malha torta. `barracas` é uma por uma: serve para poucas |
+| `INCAS`, `ESPANHOIS`, `liteira_inca(pontos, inicio, vel)` | lados da batalha; liteira de Atahualpa com carregadores (`cena.liteiras`, seguindo `herois`) |
+| `mundo.vales [{pontos, largura, altura, rampa, plato}]` | desfiladeiro: paredões dos dois lados do caminho; ponha a `trilha` nos mesmos pontos. Câmera acima do paredão ou ao longo da estrada, senão fica dentro dele |
+| `cena.pedras [{de, ate, t, dur, tam}]` | pedra que rola, para e levanta poeira |
+| `cena.portasIncas [{pos, rot, largura, altura, comp, abre, abreDur}]` | muro com vão trapezoidal e folha que abre |
+| `cena.qollqas [{de, ate, n, raio, alt}]`, `cena.lajes [{pontos, largura, passo}]` | armazéns redondos em fileira; estrada de pedra |
+| `cena.buracos [{pos, largura, comp, rot}]` | buraco coberto na rua; o cavalo para com `caminho.para` |
+| `cavaleiro_inca(pos ou caminho)`, `chasqui(pontos, ...)`, pose `maosJoelhos`, `lhamas(pontos, n, carga)` | gente e bicho; lhama em `cena.tropas` |
+| peças novas | `troncoCouraca`, `troncoUnku`, `morriao`, `llautu`, `mascapaicha`, `arcabuz`, `maca`, `lanca` |
+
+| EP 02, o mundo depois | |
+|---|---|
+| tema `puna`, `POTOSI`, `CERRO_RICO` | puna sem árvore (`tema="puna"` em `ep.cena`). Cerro: morro com `perfil: 'cone'`, `cor` e `tons` (a pintura vem do cume para baixo). Serve para outro cerro isolado |
+| `CEU_POTOSI`, `MANHA_CUSCO` | luzes de plano geral: as luzes do canal têm névoa para ~170 de distância e somem a montanha a 300 |
+| `templo_prata(pos, rot, comp, larg, alt, fiadas, por, brilho)` | `cena.templos`: muro inca, palha, porta e nichos trapezoidais e placas de metal na parede da frente (+z); `brilho {t, dur}`: o sol passa pelas placas |
+| `muro_inca(pontos, altura, pedra)` | `cena.murosIncas`: pedra almofadada com talude, fiadas mais altas embaixo. A frente fica à direita de quem anda pelos pontos |
+| `ladeira(pontos, largura, banda, apaga, postes, andares)` | devolve `(campos da cena, campos do mundo)`. `pontos` são `[x, z, y]`: a altura do chão vem de você, e a faixa `banda` em volta assenta na rampa. Prédios sobre muro inca, reboco ou tijolo, varanda azul, telha ou laje com caixa d'água e ferro de espera, postes, fios. `apaga {t, dur}`: as lâmpadas apagam de um ponto ao outro. Rampa de até ~23%, com dobras suaves: acima disso a base de pedra descola, e em dobra forte o chão faz um degrau atrás dos prédios |
+| `bairro(area, n, tam, tijolo)` | `cena.bairros`: casas às centenas para plano geral, telha no miolo e tijolo na borda |
+| `luzes_cidade(area, n, apaga)` | janelas acesas apagando uma a uma; é uma entrada de `cena.fogueiras` |
+| `letra_das_paredes(texto)` | filtro: parede (classe 8) e pedra (classe 6) escrevem a palavra. Passe o texto pela tabela da língua. Só legível de perto: de ~20 m para trás, vira textura |
+| `menina(pontos, inicio, t0, vel, para, escala, blusa, mochila, pele)` | criança de escola em `cena.herois`: `troncoUniforme`, `cabMenina`, `canelaMeia`, `mochilaEscolar` (`kit.mochila` aceita o nome da peça) |
+| `lajes[].colunas`, `alto`, `sobe`, `funda`, `classe` | calçamento em pedras soltas; sem esses campos, a estrada do EP 02 fica igual |
+
+Câmera na ladeira: `K` não sabe a altura do chão, então passe o alvo com y (`K(t, [x, y, z], ...)`) ou `pos` e `alvo`. Lá embaixo, a câmera olha para cima da rua; abaixo do chão a cena fica de cabeça para baixo, sem erro. O `conferir` acusa câmera debaixo do chão e dentro de prédio.
+
+| Alfabeto a lápis | |
+|---|---|
+| `usar_lapis()` (kit, uma linha no começo do `gerar.py`) ou `livro.alfabeto: 'lapis'` | bloco `mao` e notas saem nas folhas reais da Arte (`fontes/lapis.png`), com três passadas e dente do papel, no lugar do Caveat. Só maiúsculas: a minúscula vira maiúscula. Tem A a Z, algarismos, `^ ! , - . : ; ? ¡ ¿` e `À Á Â Ã Ç É Ê Í Ñ Ó Ô Õ Ú Ü`. Não tem aspas, apóstrofo, parênteses, travessão, `/`, `%` nem reticências. Caractere de fora para o render com erro; o `conferir` avisa antes. A passagem para o mundo (`abertura`) também sai de palavra a lápis: cada letra é recortada da palavra composta e vai para a caixa. Na abertura, a palavra aparece inteira mesmo se tiver `t` (escrita na hora) ou estiver apagada. `usar_lapis()` vale para todo `livro()` montado depois dela. Cor em hexa. O EP 01 não usa |
+
+| Look do relevo | |
+|---|---|
+| `mundo.gradeRelevo: true` (ou o passo em metros) | a soma dos morros vem de uma grade: serra com centenas de morros nasce em ~1 s. Só para cena nova: o chão muda alguns centímetros, e quem já tem posição medida precisa reconferir. Morro com `perfil` continua fora da grade; morro de raio menor que o passo some |
+| `tema.sombraRelevo: true` ou `{passo: 2, forca: 0.55, macio: 0.05, cor: '#4a3f70'}` | a serra faz sombra no vale, assada na textura do chão pela direção de `cena.sol`. Fica parada: sol que anda dentro da cena não mexe nela. `macio` maior deixa a borda mais suave. Passa por baixo de inscrições e chão queimado. Relevo fora do mapa não faz sombra. Em luz baixa, baixe `forca`: o vale inteiro fica na sombra. Combine com `gradeRelevo`, senão a cena custa caro para nascer |
+| `tema.inclinacao [{de, ate, cor, alfa, passo}]` | pinta pela inclinação (metro por metro): rocha onde é íngreme. `de: 0.6, ate: 0.9` é um bom começo |
+| `mundo.terracos[].irregular: true`, `alfa` | borda ondulada (passa até 1,5× o raio) e patamar translúcido; `alfa` só vale com `irregular`; sem o campo, o disco de antes |
+
+| Pedra lavrada (07/11) | |
+|---|---|
+| `lavrada: true` em `murosIncas`, `templos`, `ladeiras`, `ushnus`; `portasIncas[].pedra: [largura, altura]` | pedra inca poligonal: fiadas de altura variável, juntas inclinadas, linha de fiada quebrada que os dois blocos vizinhos dividem, chanfro que pega a luz rasante, tom cinza-violeta (`LAVRADA`, ou `cores`). Classe 6 (`o O 0 Q`). No kit, `muro_inca` e `templo_prata` já vêm com `lavrada=True` (`lavrada=False` volta à pedra almofadada) |
+| `ladeira(..., estilo="andino")` (padrão do kit) | casa andina: base de pedra lavrada, um ou dois pisos de adobe (`pisos`, padrão 1,6: 1 a 2) com janela e porta trapezoidais, telhado de palha em feixes, sem sacada nem telha. `estilo=None` volta ao casarão |
+| `ladeiras[]` e `bairros[]`: `telhas`, `rebocos`, `tijolos`; na ladeira também `madeiras`, `palhas` e `cores` (a pedra lavrada) | listas de cor no lugar das fixas. No bairro, só as 3 ou 4 primeiras cores de cada lista entram (o sorteio é o de antes) |
+
+| EP 03, Waterloo | |
+|---|---|
+| `troca_relevo(velho, novo, pos, largura, t, dur)` | `cena.inscricoes`: um nome afunda letra a letra e outro sobe no lugar. No motor: `inscricoes[].afunda {t, dur, letras}` e `surge {t, dur, letras: true}`. `afunda` vai letra a letra, salvo `letras: false`; `surge` só com `letras: true`. Em `forma`, afunda inteira. O `sub` anda junto com as letras de cima. Pesa nos quadros da troca: os dois retalhos recalculam a cada quadro |
+| `napoleao(pos, caminho=, cavalo=, pose=, olha=)`, `wellington(...)`, `ney(...)` | heróis em `cena.herois`; `caminho` é o dict de sempre, `{pontos, inicio, vel}`; `cavalo="#e8e2d4"` põe a cavalo, e `continencia` vira `montaContinencia`. O capote é uma peça rígida: andando perto da câmera, a perna passa pela aba. Parado ou de longe, serve. Peças: `troncoCapote`, `cabNapoleao`, `cabRuivo`, `bicorne` (meia-lua), `bicorneFrente`, `bicorneMarechal` |
+| poses `continencia`, `montaContinencia`, `ouvidoNoChao` | `pose=` no herói |
+| `losango(pos, largura, cor, fundo, surge, proporcao)` | `cena.inscricoes`: forma sem letra, em relevo, com o campo em volta. Roda no PC sem `cena.fontes`. No motor: `{tipo: 'relevo', forma: 'losango', largura, proporcao, cor, fundo}`. Em luz baixa, o amarelo puxa para laranja |
+| `bandeiras: ["1804"]` | em `exercitos[]`, com `cadaBandeira`: losango branco e cantos azuis e vermelhos, reconstrução. Para passar da bandeira ao chão, faça na edição um corte casado, com o losango no mesmo lugar do quadro |
+| `mochila: "mochilaLona"` | em definição de lado ou `kit` de herói feito à mão. Mochila de perto: caixa com correias, capote enrolado, marmita. Já vem em `FRANCESES`, `BRITANICOS` e `PRUSSIANOS` |
+| tema `flandres`, `WATERLOO` | lama, centeio alto (`centeio`), estrada de Charleroi |
+| `FRANCESES`, `BRITANICOS`, `PRUSSIANOS`, `COURACEIROS` | lados, com `troncoCasaca`, `shako`, `ursa`, `bicorne` |
+| `quadrado(centro, definicao, porLado, fileiras, inicio, salvas, baixas, rot)` (use nomes) | `cena.quadrados`: quatro lados para fora, primeira fileira de joelhos, salvas com coice, baixas que caem e ficam no chão |
+| `carga(de, [quadrados])`, `clarao_salva(q, salvas)` | vai em `cena.cavalaria`: a coluna inteira passa a 1,5 de folga do quadrado. `de` e `saida` ficam fora do quadro, porque ali os cavalos se sobrepõem. Clarões da salva |
+
+`def.atira` (fração com arma de fogo, o resto com `armaSemTiro`): incas não atiram, e poucos espanhóis têm arcabuz. Kallanka, ushnu e quadrado são obstáculo para quem é colocado (`ocupado`) e reservam o chão, mas quem anda por `pontos` não desvia sozinho: trace o caminho por fora. Artilharia é o `batalha.canhoes` de sempre. `filtro.palavra` só tem maiúsculas e as letras da matriz 5×7; acento usa a letra base.
+
+## Conferir antes do render
+
+`conferir.py <pasta das cenas> [--sumicos] [--textos <pasta>] [--saida x.json]`: câmera rente ao chão ou fora do mapa, chave a menos de 1 s de outra, palavra da passagem que não está na página ou tem pontuação, mídia faltando, chave de texto faltando e, com `--sumicos`, quem some ou surge. Sai com código 1 se houver aviso. Nem todo aviso é erro: câmera rente ao chão dentro de casa, no EP 01, é de propósito. Também acusa câmera dentro de kallanka, ushnu ou igreja e letra que a matriz não desenha; não confere câmera de sequência, órbita ou mergulho. Sabe a altura de cone e ladeira e acusa câmera debaixo do chão ou dentro de prédio da ladeira.

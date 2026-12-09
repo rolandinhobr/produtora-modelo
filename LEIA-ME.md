@@ -4,6 +4,8 @@ Departamentos: Projetos (porta de entrada), Sala de Roteiro, Ilha de Edição, I
 de Arte, Gestão de Redes e Gestão de Arquivos, mais as ferramentas da casa. As regras estão no `CLAUDE.md` da raiz (o
 documento-mãe) e no de cada área.
 
+Quer só a área Projetos, sem as outras? Veja a [instalação leve](INSTALACAO-LEVE.md).
+
 ## Começar numa máquina nova (Mac com chip Apple)
 
 1. Crie a sua cópia pelo botão **Use this template** e clone-a.

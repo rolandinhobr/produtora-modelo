@@ -94,3 +94,11 @@ Códigos de saída: 0 pronto, 2 erro de linha ou de bruto (a mensagem diz o quê
 `Ferramentas/caixa/py <mr>/testes/rodar.py`: quatro brutos sintéticos de 2 s em 640×360 e três casos, cada um rodado
 uma vez (as tolerâncias estão no topo do arquivo). Leva segundos. Sem benchmark, sem 4K, sem material real.
 `MOTOR_ONDE=mac|pc` escolhe a máquina dos testes (sem ela, vale o `--onde auto`).
+
+## Dois PCs ao mesmo tempo
+
+Render no PC se divide sozinho entre os PCs com a GPU livre, em H.264, HEVC e ProRes (desde 07/12/2026, sem recodificar);
+é a estratégia padrão, salvo quando perde qualidade ou fica mais lento que uma máquina só. Sem divisão, vai ao PC que
+o `pc onde render` escolher: a 5080 (MONOBLOCO) se está parada; com ela já trabalhando, a 3090 (hierarquia,
+skill `ponte-pc`). Regras e conferência: `FORMATO.md`, "Render dividido entre
+máquinas".

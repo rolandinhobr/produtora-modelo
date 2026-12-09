@@ -11,3 +11,6 @@
   o dono pede uma consulta, começando por `_arquivo/ÍNDICE.md`.
 - **Rotina de aprovação:** toda arte só chega ao dono depois de uma rodada de revisão, feita por agente Opus com esforço
   Alto. Os arquivos seguem a Gestão de Arquivos (`Gestão de Arquivos/`). O último passo é sempre a Lição de Casa (`Ferramentas/licao-de-casa/`).
+- **Thumbnail de YouTube:** além do diretor de arte, passa pelo revisor de thumbs (`/revisor-de-thumbs`, agente global
+  `revisor-de-thumbs`), que pesquisa o nicho do canal e dá nota de 0 a 10 dentro do guia de marca. Não implementa nada
+  sem o dono pedir.

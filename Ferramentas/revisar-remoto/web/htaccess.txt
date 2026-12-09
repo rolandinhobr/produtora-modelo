@@ -1,0 +1,5 @@
+Options -Indexes
+Header set X-Robots-Tag "noindex, nofollow"
+<FilesMatch "\.txt$">
+  Header set Cache-Control "no-cache"
+</FilesMatch>

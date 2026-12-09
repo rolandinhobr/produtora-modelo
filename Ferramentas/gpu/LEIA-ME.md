@@ -8,6 +8,7 @@ A regra e as receitas: `GPU.md`. Como usar numa sessão: `SKILL.md` (`/gpu`).
 | `gpu.py` | sondagem da máquina, decode por hardware conferido por MD5, encode por perfil |
 | `textura_gpu.py` | textura de película na GPU: gera o shader (`shader <nivel> <altura>`, o par do `textura.py`) e aplica (`<entrada> <saída> --nivel media --perfil previa`) |
 | `textura_gpu_pc.sh` | do Mac, roda a textura no PC pela Ponte; substitui o `textura_pc.sh` (a mesma chamada, mais opções; o `--cpu` é o caminho antigo, com `-profile:v high` explícito, que é o padrão do x264 em 8 bits) |
+| `margem`, `margem.py` | protege o computador principal: acima do limite (80% por padrão), pausa em pulsos curtos os processos de trabalho pesados. `margem ligar [--limite N]`, `desligar`, `estado` |
 | `validar.py` | GPU × CPU nesta máquina: imagem, grão, tempo e encode, com veredito |
 | `validar_pc.sh` | do Mac, roda o `validar.py` no PC pela Ponte e traz o relatório |
 

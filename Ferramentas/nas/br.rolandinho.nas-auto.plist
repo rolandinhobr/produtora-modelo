@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Limpeza automática semanal do NAS (Gestão de Arquivos/CLAUDE.md, Padrão, passo 6). Domingo 4h; se o Mac estiver
+     dormindo, roda quando acordar. Instalar: cp para ~/Library/LaunchAgents e launchctl bootstrap gui/$(id -u) <plist>. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>br.rolandinho.nas-auto</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/opt/homebrew/bin/python3</string>
+    <string>/Users/<USUARIO>/Arquivos/PRODUTORA ROLANDINHO/Ferramentas/nas/nas.py</string>
+    <string>auto</string>
+    <string>--executar</string>
+  </array>
+  <key>WorkingDirectory</key><string>/Users/<USUARIO>/Arquivos/PRODUTORA ROLANDINHO</string>
+  <key>StartCalendarInterval</key><dict><key>Weekday</key><integer>0</integer><key>Hour</key><integer>4</integer><key>Minute</key><integer>0</integer></dict>
+  <key>Nice</key><integer>10</integer>
+  <key>ProcessType</key><string>Background</string>
+  <key>EnvironmentVariables</key>
+  <dict><key>PATH</key><string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string></dict>
+  <key>StandardOutPath</key><string>/Users/<USUARIO>/Library/Logs/nas-auto.log</string>
+  <key>StandardErrorPath</key><string>/Users/<USUARIO>/Library/Logs/nas-auto.log</string>
+</dict>
+</plist>

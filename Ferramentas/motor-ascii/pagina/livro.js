@@ -2,11 +2,13 @@
 // Folhas é só 2D, em unidades de página: serve tanto para a textura do livro 3D quanto para o zoom vetorial até a
 // palavra (abertura.js). construirLivro põe tudo num livro de verdade em cima de uma mesa, com câmera e virada de página.
 import * as THREE from 'three';
+import { comHash } from './hash.js';
 import { caminhoCamera } from './mundo.js';
 
+import { carregarLapis, palavraLapis } from './lapis.js';
 export const PW = 1100, PH = 1500;
 const UM = 100;   // unidades de página por unidade de mundo
-const TEX_W = 3072;
+const TEX_W0 = 3072;   // página na medida de 1080p; cresce com a resolução
 const CORPO = 36, ENTRE = 53;
 const suave = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
 const lerp = (a, b, x) => a + (b - a) * x;
@@ -56,6 +58,7 @@ export class Folhas {
     return pc;
   }
   async carregar() {
+    if (this.def.alfabeto === 'lapis') this.lapis = await carregarLapis();
     const lista = [];
     for (const e of this.espalhos) for (const lado of ['esq', 'dir']) for (const b of e[lado]?.blocos || []) if (b.tipo === 'imagem') lista.push(b);
     await Promise.all(lista.map((b) => new Promise((ok, erro) => { const i = new Image(); i.onload = () => { this.imgs.set(b.arquivo, graduar(i, b.grade)); ok(); }; i.onerror = erro; i.src = '/midia?p=' + encodeURIComponent(b.arquivo); })));
@@ -66,10 +69,13 @@ export class Folhas {
       const grupos = new Map(); for (const op of pp[lado].ops) if (op.tardio) { if (!grupos.has(op.tardio)) grupos.set(op.tardio, []); grupos.get(op.tardio).push(op); }
       for (const [td, ops] of grupos) this.marcas.push({ tipo: 'maoTardio', espalho: e, lado, t: td.t, dur: td.dur, ops });
     } });
+    // apaga {lapis: true} passa por cima do lápis e das notas: vai para o fim da lista. Marca de imagem que não existe para aqui, antes do primeiro quadro
+    this.marcas = [...this.marcas.filter((k) => !k.lapis), ...this.marcas.filter((k) => k.lapis)];
+    for (const k of this.marcas) if (k.imagem !== undefined) this.imagem(k.espalho ?? 0, k.lado ?? 'dir', k.imagem);
   }
   _diagramar(pg, lado) {
     const x0 = lado === 'dir' ? 130 : 100, x1 = lado === 'dir' ? PW - 100 : PW - 130, larg = x1 - x0, meio = (x0 + x1) / 2;
-    const ops = [], palavras = [], fim = (s, tam, peso = '', ital = false) => `${ital ? 'italic ' : ''}${peso} ${tam}px ${this.fonte}`.trim();
+    let nMao = 0; const ops = [], palavras = [], fim = (s, tam, peso = '', ital = false) => `${ital ? 'italic ' : ''}${peso} ${tam}px ${this.fonte}`.trim();
     const m = this.med;
     let y = pg.topo ?? 190;
     if (pg.cabecalho) ops.push({ tipo: 'txt', t: pg.cabecalho, x: meio, y: 120, font: fim('', 21, '', true), al: 'center', ap: 0.72 });
@@ -96,15 +102,15 @@ export class Folhas {
       else if (b.tipo === 'numero') { ops.push({ tipo: 'txt', t: b.texto, x: meio, y: y + (b.tam ?? 150) * 0.72, font: fim('', b.tam ?? 150, 'bold'), al: 'center' }); y += (b.tam ?? 150) * 0.94; if (b.sub) { ops.push({ tipo: 'txt', t: b.sub, x: meio, y: y + 14, font: fim('', 32), al: 'center', ap: 0.86 }); y += 62; } y += 16; }
       else if (b.tipo === 'imagem') {
         const cv = this.imgs.get(b.arquivo), w = b.largura ?? larg, h = w * cv.height / cv.width, x = b.pos ? b.pos[0] : meio - w / 2, yy = b.pos ? b.pos[1] : y;
-        const op = { tipo: 'img', cv, x, y: yy, w, h, id: b.id }; ops.push(op);
+        m.font = fim('', 24, '', true); const op = { tipo: 'img', cv, x, y: yy, w, h, id: b.id, leg: b.legenda ? 74 : 0, folga: b.legenda ? Math.max(0, (m.measureText(b.legenda).width - w) / 2) + 6 : 0 }; ops.push(op);
         let yl = yy + h + 34;
         if (b.legenda) { ops.push({ tipo: 'txt', t: b.legenda, x: x + w / 2, y: yl, font: fim('', 24, '', true), al: 'center', ap: 0.84 }); yl += 40; }
         if (!b.pos) y = yl + 24;
       } else if (b.tipo === 'mao') {
         // lápis vermelho na página: cada palavra é uma op como as impressas, na letra de mão e na cor do lápis
-        const tam = b.tam ?? 64, font = `${tam}px ${this.mao}`; m.font = font; const esp = m.measureText(' ').width, x0m = b.x ?? x0 + 20;
+        const tam = b.tam ?? 64, font = `${tam}px ${this.mao}`; m.font = font; const esp = this.lapis ? tam * 0.3 : m.measureText(' ').width, x0m = b.x ?? x0 + 20;
         const td = b.t != null ? { t: b.t, dur: b.dur ?? 1.6 } : null;
-        for (const lin of [].concat(b.texto)) { let x = x0m; for (const t of lin.split(' ')) { const w = m.measureText(t).width; const op = { tipo: 'pal', t, x, y: y + tam * 0.8, w, font, tam, cor: b.cor || '#c21f12', mao: true, tardio: td }; ops.push(op); palavras.push(op); x += w + esp; } y += tam * 1.15; }
+        for (const lin of [].concat(b.texto)) { let x = x0m; for (const t of lin.split(' ')) { const semL = 1 + nMao++, lap = this.lapis ? palavraLapis(this.lapis, t, tam, b.cor || '#bf2a1c', semL) : null, w = lap ? lap.w - 2 * lap.margem : m.measureText(t).width; const op = { tipo: 'pal', t, x, y: y + tam * 0.8, w, font, tam, cor: b.cor || '#c21f12', mao: true, tardio: td, lap, semL }; ops.push(op); palavras.push(op); x += w + esp; } y += tam * 1.15; }
         y += 18;
       } else if (b.tipo === 'espaco') y += b.alto ?? 40;
       else if (b.tipo === 'vinheta') { ops.push({ tipo: 'vinheta', x: meio, y: y + 10 }); y += 70; }
@@ -131,7 +137,7 @@ export class Folhas {
     return segs;
   }
   _segsFrase(e, lado, frase) { const { palavras } = this.layout[e][lado]; const f = frase.split(/\s+/); for (let i = 0; i <= palavras.length - f.length; i++) if (f.every((p, k) => palavras[i + k].t === p)) return this._segs(palavras.slice(i, i + f.length)); throw new Error(`frase "${frase}" não está na página ${e}/${lado}`); }
-  imagem(e, lado, id) { const op = this.layout[e][lado].ops.find((o) => o.tipo === 'img' && (id === undefined || o.id === id)); if (!op) throw new Error(`sem imagem em ${e}/${lado}`); return op; }
+  imagem(e, lado, id) { const op = this.layout[e][lado].ops.find((o) => o.tipo === 'img' && (id === undefined || o.id === id)); if (!op) throw new Error(`sem imagem${id === undefined ? '' : ' ' + id} em ${e}/${lado}`); return op; }
   // desenha a página em g, em unidades de página (origem no canto da folha). alfa(op) deixa a abertura apagar o texto em volta.
   pintarTexto(g, e, lado, alfa = null, pular = null) {
     const { ops } = this.layout[e][lado];
@@ -141,17 +147,74 @@ export class Folhas {
       if ((pular && pular(op)) || op.tardio) continue;
       const a = (alfa ? alfa(op) : 1) * (op.ap ?? 1); if (a <= 0.003) continue;
       g.globalAlpha = a;
-      if (op.tipo === 'pal' || op.tipo === 'txt') { if (op.font !== fAtual) { g.font = op.font; fAtual = op.font; } g.textAlign = op.al || 'left'; if (op.cor) g.fillStyle = op.cor; g.fillText(op.t, op.x, op.y); if (op.cor) g.fillStyle = this.tinta; }
+      if (op.lap) this._lapis(g, op);
+      else if (op.tipo === 'pal' || op.tipo === 'txt') { if (op.font !== fAtual) { g.font = op.font; fAtual = op.font; } g.textAlign = op.al || 'left'; if (op.cor) g.fillStyle = op.cor; g.fillText(op.t, op.x, op.y); if (op.cor) g.fillStyle = this.tinta; }
       else if (op.tipo === 'img') { g.drawImage(op.cv, op.x, op.y, op.w, op.h); g.lineWidth = 1.6; g.strokeRect(op.x, op.y, op.w, op.h); }
       else if (op.tipo === 'vinheta') { g.lineWidth = 1.6; g.beginPath(); g.moveTo(op.x - 92, op.y); g.lineTo(op.x - 16, op.y); g.moveTo(op.x + 16, op.y); g.lineTo(op.x + 92, op.y); g.stroke(); g.beginPath(); g.ellipse(op.x, op.y, 7, 7, 0, 0, 6.283); g.stroke(); }
     }
     g.globalAlpha = 1;
   }
+  // devolve o papel da folha, com a sombra da lombada, por cima de um retângulo da página
+  _repor(g, lado, x, y, w, h, a) { const p = lado === 'dir' ? this.papelD : this.papelE, kx = p.width / PW, ky = p.height / PH; g.save(); g.globalAlpha = a; g.drawImage(p, x * kx, y * ky, w * kx, h * ky, x, y, w, h); g.restore(); }
+  _linhas(g, e, lado, q, volta, alfa) {
+    const ops = this.layout[e][lado].ops, ys = [...new Set(ops.filter((o) => o.tipo === 'pal' || o.tipo === 'txt').map((o) => Math.round(o.y)))].sort((a, b) => a - b), xs = ops.filter((o) => o.tipo === 'pal'), n = ys.length;
+    if (!n) { this._repor(g, lado, 0, 0, PW, PH, alfa * (volta ? 1 - q : q)); return; }     // só imagem: não há linha, a página faz a passagem inteira
+    const x0 = xs.length ? Math.min(...xs.map((o) => o.x)) - 8 : 100, x1 = xs.length ? Math.max(...xs.map((o) => o.x + o.w)) + 8 : PW - 100;
+    ys.forEach((y, i) => {
+      const u = Math.min(1, Math.max(0, q * n - i)), a = i ? ys[i - 1] + 12 : 0, b = i < n - 1 ? y + 12 : PH, X = x0 + (x1 - x0) * u;
+      if (volta) { if (u < 1) this._repor(g, lado, u > 0 ? X : 0, a, PW - (u > 0 ? X : 0), b - a, alfa); }
+      else if (u > 0) this._repor(g, lado, u >= 1 ? 0 : x0, a, u >= 1 ? PW : X - x0, b - a, alfa);
+    });
+  }
+  // ordem do traço: a tinta vira grade de células, e uma pena anda por ela, seguindo a linha em frente e voltando às bifurcações
+  _traco(op, comeca = [0.5, 0.42]) {
+    const chave = comeca.join(','); (op._trs ||= new Map()); if (op._trs.has(chave)) return op._trs.get(chave);
+    const es = Math.min(1, 1500 / Math.max(op.cv.width, op.cv.height)), w = Math.max(8, Math.round(op.cv.width * es)), h = Math.max(8, Math.round(op.cv.height * es));
+    const fonte = document.createElement('canvas'); fonte.width = w; fonte.height = h; const gf = fonte.getContext('2d', { willReadFrequently: true }); gf.drawImage(op.cv, 0, 0, w, h);
+    const id = gf.getImageData(0, 0, w, h), d = id.data, L = new Uint8Array(w * h), hist = new Float64Array(256);
+    for (let i = 0; i < w * h; i++) { L[i] = Math.round(0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]); hist[L[i]]++; }
+    // limiar de Otsu
+    let tot = 0, sB = 0, wB = 0, melhor = 0, lim = 128; for (let i = 0; i < 256; i++) tot += i * hist[i];
+    for (let i = 0; i < 256; i++) { wB += hist[i]; if (!wB) continue; const wF = w * h - wB; if (!wF) break; sB += i * hist[i]; const mB = sB / wB, mF = (tot - sB) / wF, v = wB * wF * (mB - mF) ** 2; if (v > melhor) { melhor = v; lim = i; } }
+    const C = 4, gw = Math.ceil(w / C), gh = Math.ceil(h / C), tem = new Uint8Array(gw * gh), ordem = new Int32Array(gw * gh).fill(-1), alfaT = gf.createImageData(w, h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x, tinta = Math.min(1, Math.max(0, (lim + 24 - L[i]) / 48)); if (tinta > 0.5) tem[(y >> 2) * gw + (x >> 2)] = 1; alfaT.data[i * 4 + 3] = tinta * 255; }
+    const viz = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]]; let n = 0;
+    // a pena começa no ponto pedido (por padrão, o meio do desenho) e vai para fora: a moldura fica para o fim, não para o começo
+    const [cu, cv] = comeca, inicios = []; for (let i = 0; i < gw * gh; i++) if (tem[i]) inicios.push(i);
+    const dist = (i) => ((i % gw) / gw - cu) ** 2 + (Math.floor(i / gw) / gh - cv) ** 2; inicios.sort((p, q) => dist(p) - dist(q) || p - q);
+    for (const s0 of inicios) {
+      if (ordem[s0] >= 0) continue;
+      const pilha = [[s0, 0, 1]];
+      while (pilha.length) {
+        let [c, dx, dy] = pilha.pop(); if (ordem[c] >= 0) continue;
+        for (;;) {
+          ordem[c] = n++; const x = c % gw, y = (c - x) / gw; let cand = [];
+          for (const [ax, ay] of viz) { const nx = x + ax, ny = y + ay; if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue; const q = ny * gw + nx; if (tem[q] && ordem[q] < 0) cand.push({ q, ax, ay, v: ax * dx + ay * dy }); }
+          if (!cand.length) break;
+          cand.sort((a, b) => b.v - a.v); for (let i = cand.length - 1; i > 0; i--) pilha.push([cand[i].q, cand[i].ax, cand[i].ay]);
+          c = cand[0].q; dx = cand[0].ax; dy = cand[0].ay;
+        }
+      }
+    }
+    const cvA = document.createElement('canvas'); cvA.width = w; cvA.height = h; cvA.getContext('2d').putImageData(alfaT, 0, 0);
+    const mas = document.createElement('canvas'); mas.width = gw; mas.height = gh; const gm = mas.getContext('2d'), tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h;
+    const T = { n, gw, gh, ordem, mas, gm, im: gm.createImageData(gw, gh), tmp, gt: tmp.getContext('2d'), cvA, cv: fonte, w, h }; op._trs.set(chave, T); return T;
+  }
+  _revelar(T, q) {
+    const lim = q * T.n, a = T.im.data; for (let i = 0; i < T.ordem.length; i++) a[i * 4 + 3] = T.ordem[i] >= 0 && T.ordem[i] < lim ? 255 : 0;
+    T.gm.putImageData(T.im, 0, 0); const g = T.gt; g.globalCompositeOperation = 'copy'; g.imageSmoothingEnabled = false; g.drawImage(T.mas, 0, 0, T.w, T.h); g.imageSmoothingEnabled = true;
+    g.globalCompositeOperation = 'source-in'; g.drawImage(T.cv, 0, 0); g.globalCompositeOperation = 'destination-in'; g.drawImage(T.cvA, 0, 0); g.globalCompositeOperation = 'source-over';
+  }
+  _lapis(g, op) { g.imageSmoothingQuality = 'high'; g.drawImage(op.lap.cv, op.x - op.lap.margem, op.y - op.lap.asc, op.lap.w, op.lap.h); }
   // caneta por cima: grifo marca-texto, círculo, risco e nota à mão, cada um se desenhando no próprio tempo
   pintarMarcas(g, e, lado, t, alfa = 1) {
+    // em cada imagem vale só a última marca que já começou: apaga e depois desenha funciona, e a imagem não pisca entre uma e outra
+    const vale = new Map();
+    for (const k of this.marcas) if (k.imagem !== undefined && (k.espalho ?? 0) === e && (k.lado ?? 'dir') === lado) { const a = vale.get(k.imagem); if (!a || (k.t <= t && k.t >= a.t) || (a.t > t && k.t < a.t)) vale.set(k.imagem, k); }
     for (const k of this.marcas) {
       if ((k.espalho ?? 0) !== e || (k.lado ?? 'dir') !== lado) continue;
-      const q = suave((t - k.t) / (k.dur ?? 0.8)); if (q <= 0 && !(k.tipo === 'apaga' && k.sentido === -1)) continue;
+      if (k.imagem !== undefined && vale.get(k.imagem) !== k) continue;
+      const q = suave((t - k.t) / (k.dur ?? 0.8)); if (q <= 0 && !(k.tipo === 'apaga' && k.sentido === -1) && !(k.tipo === 'desenha' && k.sentido !== -1)) continue;
       const cor = k.cor || (k.tipo === 'grifo' ? '#ffd52e' : '#c21f12');
       g.save(); g.globalAlpha = alfa;
       if (k.tipo === 'grifo') {
@@ -169,16 +232,34 @@ export class Folhas {
         g.stroke();
       } else if (k.tipo === 'apaga') {
         // o texto some da página: o papel cobre tudo, menos a frase que fica ({fica}); depois, a própria frase pode sumir ({tudo: true})
+        // {imagem: id}: só aquele desenho e a legenda dele. {linhas: true}: uma linha por vez, da esquerda para a direita
         const qq = k.sentido === -1 ? 1 - q : q;
+        if (k.imagem !== undefined) { const o = this.imagem(e, lado, k.imagem); this._repor(g, lado, o.x - 5, o.y - 5, o.w + 10, o.h + 10, alfa * qq); if (o.leg) this._repor(g, lado, o.x - o.folga, o.y + o.h + 5, o.w + 2 * o.folga, o.leg, alfa * qq); g.restore(); continue; }
+        if (k.linhas) { this._linhas(g, e, lado, q, k.sentido === -1, alfa); g.restore(); continue; }
         g.globalAlpha = alfa * qq; g.fillStyle = this.papel; g.fillRect(0, 0, PW, PH);
-        if (k.fica) { g.globalAlpha = alfa; for (const o of this.layout[e][lado].ops) if (o.tipo === 'pal' && k.fica.split(' ').includes(o.t.replace(/[.,;:!?]/g, ''))) { g.font = o.font; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = this.tinta; g.fillText(o.t, o.x, o.y); } }
+        if (k.fica) { g.globalAlpha = alfa; for (const o of this.layout[e][lado].ops) if (o.tipo === 'pal' && k.fica.split(' ').includes(o.t.replace(/[.,;:!?]/g, ''))) { if (o.lap) { this._lapis(g, o); continue; } g.font = o.font; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = this.tinta; g.fillText(o.t, o.x, o.y); } }
+      } else if (k.tipo === 'desenha') {
+        // o desenho se faz traço a traço pela linha da tinta; {sentido: -1} desfaz na ordem contrária
+        const o = this.imagem(e, lado, k.imagem), qq = k.sentido === -1 ? 1 - q : q, fundo = suave((qq - (k.fundo ?? 0.92)) / (1 - (k.fundo ?? 0.92)));
+        if (qq >= 1) { g.restore(); continue; }
+        this._repor(g, lado, o.x - 5, o.y - 5, o.w + 10, o.h + 10, alfa);
+        if (o.leg && !k.legenda) this._repor(g, lado, o.x - o.folga, o.y + o.h + 5, o.w + 2 * o.folga, o.leg, alfa * (1 - fundo));     // a legenda volta com o fundo; {legenda: true} a deixa na página o tempo todo
+        const T = this._traco(o, k.comeca); this._revelar(T, Math.min(1, qq / (k.fundo ?? 0.92)));
+        g.globalAlpha = alfa; g.imageSmoothingQuality = 'high'; g.drawImage(T.tmp, o.x, o.y, o.w, o.h);
+        if (fundo > 0) { g.globalAlpha = alfa * fundo; g.drawImage(o.cv, o.x, o.y, o.w, o.h); g.strokeStyle = this.tinta; g.lineWidth = 1.6; g.strokeRect(o.x, o.y, o.w, o.h); }
       } else if (k.tipo === 'maoTardio') {
         const tot = k.ops.reduce((a, o) => a + o.w, 0); let ja = 0;
         for (const o of k.ops) { const w = Math.max(0, Math.min(o.w, q * tot - ja)); ja += o.w; if (w <= 0) break;
-          g.save(); g.beginPath(); g.rect(o.x - 4, o.y - o.tam * 1.1, w + 6, o.tam * 1.6); g.clip(); g.font = o.font; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = o.cor; g.fillText(o.t, o.x, o.y); g.restore(); }
+          g.save(); g.beginPath(); g.rect(o.x - 4, o.y - o.tam * 1.1, w + 6, o.tam * 1.6); g.clip(); if (o.lap) this._lapis(g, o); else { g.font = o.font; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = o.cor; g.fillText(o.t, o.x, o.y); } g.restore(); }
       } else if (k.tipo === 'nota') {
         g.fillStyle = cor; g.translate(k.pos[0], k.pos[1]); g.rotate((k.rot ?? -3) * Math.PI / 180);
         const linhas = String(k.texto).split('\n'), tam = k.tam ?? 56; g.font = `bold ${tam}px ${this.mao}`; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+        if (this.lapis) {      // palavra por palavra: nota comprida não vira um canvas gigante
+          g.imageSmoothingQuality = 'high'; const lista = []; let tot = 0, sem = 7;
+          linhas.forEach((l, i) => { let x = 0; for (const t of l.split(' ').filter(Boolean)) { const p = palavraLapis(this.lapis, t, tam, k.cor || '#bf2a1c', sem++), w = p.w - 2 * p.margem; lista.push({ p, x, y: i * tam * 1.12, w }); x += w + tam * 0.3; tot += w; } });
+          let ja = 0; for (const { p, x, y, w } of lista) { const c = Math.max(0, Math.min(w, q * tot - ja)); ja += w; if (c <= 0) break; g.save(); g.beginPath(); g.rect(x - 6, y - tam * 1.4, c + 12, tam * 2); g.clip(); g.drawImage(p.cv, x - p.margem, y - p.asc, p.w, p.h); g.restore(); }
+          g.restore(); continue;
+        }
         const ws = linhas.map((l) => g.measureText(l).width), tot = ws.reduce((a, b) => a + b, 0); let ja = 0;
         linhas.forEach((l, i) => { const w = Math.max(0, Math.min(ws[i], q * tot - ja)); ja += ws[i]; if (w > 0) { g.save(); g.beginPath(); g.rect(-10, i * tam * 1.12 - tam * 1.1, w + 10, tam * 1.5); g.clip(); g.fillText(l, 0, i * tam * 1.12); g.restore(); } });
       }
@@ -236,6 +317,7 @@ export async function construirLivro(def, cena, renderer, folhas) {
   const miolos = [miolo(-1), miolo(1)];
 
   // páginas: textura desenhada uma vez (papel + texto) e a caneta por cima, só quando muda
+  const TEX_W = TEX_W0 * Math.max(1, Math.round(Math.min(...cena._tamanho) / 1080));
   const texH = Math.round(TEX_W * PH / PW), kT = TEX_W / PW;
   const paginas = new Map();
   const pagina = (e, lado) => {
@@ -309,14 +391,14 @@ export async function construirLivro(def, cena, renderer, folhas) {
   const uQ = { t3: { value: rt.texture }, t2: { value: null }, m: { value: 0 }, vinheta: { value: def.vinheta ?? 0.55 }, res: { value: new THREE.Vector2(W, H) }, semente: { value: 0 } };
   const cenaQ = new THREE.Scene(), camQ = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   cenaQ.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: uQ, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-    fragmentShader: `uniform sampler2D t3, t2; uniform float m, vinheta, semente; varying vec2 vUv;
+    fragmentShader: comHash(`uniform sampler2D t3, t2; uniform float m, vinheta, semente; varying vec2 vUv;
       vec3 srgb(vec3 c){ c = max(c, 0.0); return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + semente) * 43758.5453); }
       void main(){ vec3 c = srgb(texture2D(t3, vUv).rgb);
         vec2 d = (vUv - 0.5) * vec2(1.78, 1.0); c *= mix(1.0, smoothstep(1.2, 0.3, length(d)), vinheta * (1.0 - m));
         c += (h(vUv * 931.0) - 0.5) * 0.012;
         if (m > 0.0) c = mix(c, texture2D(t2, vUv).rgb, m);
-        gl_FragColor = vec4(c, 1.0); }` })));
+        gl_FragColor = vec4(c, 1.0); }`, cena) })));
 
   return {
     // a última chave vira o ponto em que o zoom 2D está naquele instante; dali em diante a câmera anda junto com ele

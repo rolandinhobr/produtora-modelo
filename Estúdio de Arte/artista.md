@@ -8,6 +8,7 @@ específico de um projeto vai para a `documentação/` do projeto, nunca aqui.
 - Imagem de terceiro: vale o "Direito de uso, sem travar" do documento-mãe. Uso razoável para o contexto entra, com a
   origem anotada e crédito quando couber; o que não tiver direito claro se menciona ao dono, sem segurar a entrega. A
   imagem da obra de que se fala (fotos de divulgação, trailers, frames pelo Media Resolver) pode e deve ser usada.
+- **Thumb em 4K (3840x2160, 16:9), sempre**, de qualquer projeto: vale o inegociável do documento-mãe, "Thumb sempre em 4K". A arte já nasce nessa resolução, sem ampliar versão menor.
 - Logo do cliente ou do anunciante só dos arquivos do kit dele, nunca redigitado com a fonte: sem distorcer, girar,
   recolorir, cortar, pôr efeito, pôr sobre foto sem contraste ou usar pedaços soltos do desenho. Publi segue a
   linguagem visual do anunciante, não a identidade do projeto.
@@ -28,8 +29,11 @@ específico de um projeto vai para a `documentação/` do projeto, nunca aqui.
   cortar leitura. 1080 × 1350, um arquivo por slide numerado (01_, 02_...), paginação com o total real (01/10) e o
   "arrasta →" some no último slide. Texto a 40 px das laterais, nunca sobre o recorte do apresentador.
 - **Thumb sem valor escuro.** Thumb com todas as cores no mesmo valor some no feed, por mais bonita que seja a paleta.
-  Antes de mostrar, veja a thumb em cinza e a 168 px de largura: o objeto e o título têm de saltar do fundo. (lição de
-  casa 2026-10-30, kit da identidade do Dentro da Gaveta)
+  Antes de mostrar, veja a thumb em cinza e a 168 px de largura: o objeto e o título têm de saltar do fundo. Vale também dentro da figura: roupa no mesmo valor do
+  objeto que a pessoa segura esconde o objeto; troque a cor da roupa para o objeto saltar.
+- **Rosto iluminado do lado errado.** Pessoa posta numa cena com fonte de luz visível (feixe, tela, janela) tem o lado
+  claro do rosto virado para a fonte, e a luz no rosto no tom da fonte. Figura recortada ocupa o vazio do quadro, sem
+  ficar baixa nem encolhida num canto.
 - **Imitar à parte o estilo que o projeto já tem numa ferramenta.** Peça de marca de projeto com estilo próprio num
   motor ou ferramenta (o traço do filme, o motor de pixel) sai dessa ferramenta: a imitação feita à parte vira "outra
   mão".
@@ -43,14 +47,21 @@ específico de um projeto vai para a `documentação/` do projeto, nunca aqui.
 - **Prévia espremida na página de revisão.** Imagem com `width`/`height` no HTML e largura fluida leva
   `height:auto` (com `aspect-ratio` e `object-fit:cover`), senão a altura trava e a peça é julgada deformada. Antes de
   publicar, meça uma prévia a ~930 px e a ~400 px de largura e confira que nada transborda na horizontal.
+- **Fundo atrás de arte com fim visível.** Véu, névoa, escurecido ou clareado atrás de um desenho sobre o vídeo nunca
+  termina numa linha, num contorno ou num recorte no ar: o fim dele fica invisível em toda aplicação de arte. Na prática: o campo é liso na tela inteira, sem caixa que
+  corte, e cai até zero devagar; o desfoque segue o mesmo campo; a máscara de quem está na frente é a do quadro (máscara
+  média ou fixa vira silhueta fantasma onde a pessoa não está); e antes de mostrar, o campo é medido quadro a quadro
+  (degrau zero) e os trechos são vistos em movimento.
 
 ## Costume
 
 - Assets nomeados e versionados com `v(N)`.
 - Photoshop está disponível, mas só se for melhorar a qualidade do resultado. Se uma ferramenta que não temos
   melhoraria um trabalho específico, avisar o dono.
-- Para criar imagem, usar o MCP do Magnific (conectado). Escolher o modelo pelo melhor custo-benefício entre tokens e
-  qualidade; na dúvida, gerar comparativos em resolução menor para decidir a ferramenta antes de gerar o final.
+- Para criar imagem, usar o GPT Image pelo wrapper do Codex (skill `codex-image`); na dúvida, gerar comparativos em
+  resolução menor antes de gerar o final. **O Magnific é proibido, a não ser que o dono autorize naquela conversa,
+  para aquele pedido** (inegociável da casa, 13/11/2026, `../CLAUDE.md`, "Regras da casa"). Esta linha mandava usar o
+  MCP do Magnific e foi corrigida em 29/11/2026, quando um agente apontou a contradição.
 - Personagem ou identidade que volta: sugerir que a área seja DEDICADA (conversa própria) para aquele cliente.
 - Teste A/B de thumb no YouTube Studio: "Testar e comparar", modo "Thumbnail only", até 3 thumbs (a do ar, A e B); a
   métrica é a fatia do tempo de exibição. Um teste novo no mesmo vídeo apaga o relatório do anterior: copie os números

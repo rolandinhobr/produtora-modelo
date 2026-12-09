@@ -17,3 +17,11 @@ que ainda morava em `~/Movies/ARTES CANVA`.
   Casa (`Ferramentas/licao-de-casa/`).
 - **Clearlist do Artlist:** ao publicar um vídeo que usa trilha ou SFX do Artlist (o `ENTREGA.md` registra), o link
   publicado entra na Clearlist da conta `<CONTA-ARTLIST>`. Regra completa em "Música e efeitos", `../CLAUDE.md`.
+  **Os cortes também precisam de Clearlist**: corte do canal Meu Projeto | Cortes que leva claim de
+  música do Artlist no YouTube entra na Clearlist (artlist.io/account/clearlist), como qualquer vídeo. Claim em corte =
+  link do corte na Clearlist, na hora; um agente confere os claims no Studio do canal de cortes e cadastra.
+  Conferência de 06/11/2026: os 6 claims do canal de cortes eram da faixa "Bloom" (Jakob Ahlbom), titular **Epidemic
+  Sound**, não Artlist; nenhum entrou na Clearlist. Claim de Epidemic em corte não se resolve pela Clearlist.
+- **Thumb e título de vídeo:** antes de publicar ou montar o teste A/B do YouTube, passam pelo revisor de thumbs
+  (`/revisor-de-thumbs`, agente global `revisor-de-thumbs`), que pesquisa o nicho do canal e dá nota de 0 a 10. Não
+  implementa nada sem o dono pedir.

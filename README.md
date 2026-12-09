@@ -13,6 +13,10 @@ traz as regras gerais, as áreas, o onboarding e a caixa de ferramentas, sem nen
 
 O passo a passo completo está no [LEIA-ME.md](LEIA-ME.md).
 
+## Instalação leve
+
+Prefere só a área **Projetos**, sem as outras? Ao abrir a primeira sessão, escreva "instalação leve" em vez de "oi". Detalhes em [INSTALACAO-LEVE.md](INSTALACAO-LEVE.md).
+
 ## Receber novidades do modelo
 
 Depois de criar a sua cópia, peça `/atualizar-modelo`. Ele busca o que mudou no modelo desde a última vez, mostra só a

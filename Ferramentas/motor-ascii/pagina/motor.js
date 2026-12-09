@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { construirMundo } from './mundo.js';
 import { Pos } from './pos.js';
+import { comHash } from './hash.js';
 import { construirAbertura } from './abertura.js';
 import { Folhas, construirLivro } from './livro.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -11,6 +12,8 @@ import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
 const cena = await (await fetch('/cena.json')).json();
+// fontes livres que vão junto com o motor (fontes/): o texto sai igual no Mac e no PC. Precisa estar carregada antes de qualquer canvas.
+for (const f of cena.fontes || []) { const ff = new FontFace(f.familia, `url(/fontes/${f.arquivo})`, { style: f.estilo || 'normal', weight: f.peso || '400 700' }); await ff.load(); document.fonts.add(ff); }
 const [W, H] = cena._tamanho;
 const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(1); renderer.setSize(W, H, false);
@@ -37,21 +40,22 @@ if (mundo) {
   composer.renderToScreen = false;
   composer.addPass(new RenderPass(mundo.scene, mundo.camera));
   if (L.oclusao > 0) {
+    window.__sementeFixa?.();   // o ruído do GTAO não pode depender de quantos objetos o three criou antes
     const ao = new GTAOPass(mundo.scene, mundo.camera, W, H);
     ao.output = GTAOPass.OUTPUT.Default; ao.blendIntensity = L.oclusao;
     ao.updateGtaoMaterial({ radius: L.raioOclusao, distanceExponent: 1.5, thickness: 1.5, scale: 1.0, samples: 16 });
-    ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
+    ao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6 * escala, rings: 2, samples: 16 });
     composer.addPass(ao);
   }
-  if (L.bloom > 0) composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), L.bloom, L.raioBloom, L.limiarBloom));
+  if (L.bloom > 0) { const pb = new UnrealBloomPass(new THREE.Vector2(W, H), L.bloom, L.raioBloom, L.limiarBloom); composer.addPass(pb); if (escala > 1) pb.setSize(Math.round(W / escala), Math.round(H / escala)); }   // o raio do bloom é em pixels: mede em 1080p
   composer._luz = L;
 }
 // fusão de duas câmeras (passagem entre fotos)
 const rtFusao = mundo ? new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 }) : null;
 const rtMistura = mundo ? new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType }) : null;
-const matFusao = new THREE.ShaderMaterial({ uniforms: { tA: { value: null }, tB: { value: null }, m: { value: 0 } },
+const matFusao = new THREE.ShaderMaterial({ uniforms: { tA: { value: null }, tB: { value: null }, m: { value: 0 }, raioF: { value: 26 * escala } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
-  fragmentShader: `uniform sampler2D tA, tB; uniform float m; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tA, tB; uniform float m, raioF; varying vec2 vUv;
     // fusão pelo desfoque (cortina de fumaça): as duas fotos se desfocam no meio da passagem, então nada se lê sobreposto
     vec4 borra(sampler2D t, float r) {
       vec2 px = r / vec2(textureSize(t, 0)); vec4 acc = texture2D(t, vUv); float n = 1.0;
@@ -59,7 +63,7 @@ const matFusao = new THREE.ShaderMaterial({ uniforms: { tA: { value: null }, tB:
       return acc / n;
     }
     void main(){
-      float r = 26.0 * sin(3.14159 * m);
+      float r = raioF * sin(3.14159 * m);
       gl_FragColor = mix(borra(tA, r), borra(tB, r), smoothstep(0.3, 0.7, m));
     }` });
 const cenaFusao = new THREE.Scene(), camFusao = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -173,7 +177,7 @@ const matClasse = temClasse ? new THREE.ShaderMaterial({ uniforms: { classe: { v
         wp = instanceMatrix * wp;
       #endif
       vW = (modelMatrix * wp).xyz; vD = -mvPosition.z; }`,
-  fragmentShader: `uniform float classe, uT, escN, velN, cob, bdDe, bdAte, bdRuido; uniform vec3 clar; varying float vD; varying vec3 vW;
+  fragmentShader: comHash(`uniform float classe, uT, escN, velN, cob, bdDe, bdAte, bdRuido; uniform vec3 clar; varying float vD; varying vec3 vW;
     float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float n1(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
     float fb(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * n1(p); p = p * 2.03 + 17.0; a *= 0.5; } return v; }
@@ -186,7 +190,7 @@ const matClasse = temClasse ? new THREE.ShaderMaterial({ uniforms: { classe: { v
       // borda da gravura: perto do limite do mapa o mundo se dissolve na página
       float bd = 0.0;
       if (bdAte > 0.0 && classe > 0.5) bd = smoothstep(bdDe, bdAte, max(abs(vW.x), abs(vW.z)) + (fb(vW.xz * 0.06) - 0.5) * bdRuido);
-      gl_FragColor = vec4(classe / 255.0, log(1.0 + max(vD, 0.0)) / log(701.0), sh, 1.0 - bd); }`,
+      gl_FragColor = vec4(classe / 255.0, log(1.0 + max(vD, 0.0)) / log(701.0), sh, 1.0 - bd); }`, cena),
 }) : null;
 function classeDe(o) { let p = o; while (p) { if (p.userData && p.userData.classe !== undefined) return p.userData.classe; p = p.parent; } return 1; }
 function renderClasse() {

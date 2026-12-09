@@ -36,6 +36,9 @@ ficam sempre em `~/EDIT_WORK/_revisao/`.
    aviso de qualquer revisão e rouba o de outra sessão que esteja com revisão aberta; com ele, os avisos das outras
    ficam na fila para elas. Quando ele sair, a sessão acorda com uma linha JSON: siga "Quando o vigia acordar". Depois
    de agir, ligue de novo, sempre com o `--slug`, até a revisão fechar.
+   **Versão nova depois de pedido de ajuste:** antes de abrir, grave `mudancas.json` na pasta `destino` da revisão, uma lista
+   `[{"t": 508.8, "fim": 530.9, "texto": "Banguela: fala e cena novas"}]` em segundos do vídeo que vai abrir. O painel desenha
+   cada mudança em âmbar na linha do tempo, com um botão que leva até ela. Conte os tempos desta versão: fala nova empurra tudo o que vem depois.
 5. **Explique** em 3–4 linhas: pausa, desenha, escreve, Enter; `[`/`]` marcam início e fim de um trecho; a decisão é
    o botão no topo; "Enviar para o Claude" fecha a rodada; a aba Editor só é preparada se ele pedir, e leva alguns
    minutos. Depois não mexa no painel.
@@ -58,7 +61,9 @@ ficam sempre em `~/EDIT_WORK/_revisao/`.
    0–1, `t`/`t_fim` em segundos, `frame`).
 2. **Olhe cada still** com desenho (`stills/<ID>/<comentario>.jpg`, com o desenho e o timecode queimados).
    Círculo = "isto aqui"; seta = "para cá / isto".
-3. Traduza cada comentário numa mudança concreta (timecode, o quê, como) e confirme a lista antes de executar.
+3. Traduza cada comentário numa mudança concreta (timecode, o quê, como), mostre a lista e **comece a executar na
+   mesma hora, sem pedir confirmação**: as notas são pedidos dele. Pergunta só com dúvida válida ou contradição importante ("Só quando tiver uma dúvida válida ou alguma contradição
+   importante"), e sem parar o resto.
 4. A decisão manda: Aprovado → rotina de aprovação da área (e, no fim, a Lição de Casa). Com ajustes → aplica e
    gera nova versão. Nova versão → volta ao corte.
 
@@ -106,7 +111,7 @@ clipe próprio, com id estável (`plano.porto`, `nar.04`, `mus.tema`, `sfx.porta
 - Modo projeto: o plano já aplicou as mudanças. Olhe as consequências (sobreposições, um corte que andou), renderize
   de novo o que ficou desatualizado.
 - Modo básico: as mudanças são uma marcação sobre o vídeo pronto. Traduza cada uma numa mudança no corte de verdade
-  e confirme a lista antes de executar, como no Modo 2.
+  e execute sem pedir confirmação, como no Modo 2.
 
 ## Modo 5 · alternativas de um som (botão "Encontrar alternativas")
 

@@ -64,6 +64,16 @@
   #linha .marca.resolvido { opacity: .35; }
   #linha .marca.sel { transform: scale(1.5); z-index: 2; }
   #linha .faixa { position: absolute; top: 1px; height: 6px; border-radius: 3px; opacity: .55; }
+  /* o que mudou nesta versão (mudancas.json na pasta da revisão): faixa âmbar embaixo do trilho, com um chip por mudança */
+  #linha .mudanca { position: absolute; top: 18px; height: 6px; min-width: 4px; background: #f4b829; border-radius: 2px; cursor: pointer; z-index: 1; }
+  #mudancas { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+  #mudancas:empty { display: none; }
+  #mudancas button { background: #3a2f12; color: #f4d27a; border: 1px solid #6b5720; border-radius: 8px; padding: 3px 8px; cursor: pointer; font: inherit; text-align: left; }
+  #mudancas button:hover { background: #4d3e17; }
+  #mudancas.oculto { display: none; }
+  #btnMudancas { display: none; justify-self: start; background: transparent; color: #f4d27a; border: 1px solid #6b5720; border-radius: 8px; padding: 2px 8px; cursor: pointer; font-size: 12px; }
+  #btnMudancas.tem { display: inline-block; }
+  #btnMudancas:hover { background: #3a2f12; }
   #controles { display: flex; align-items: center; gap: 6px; }
   #tempo { min-width: 150px; font-size: 13px; }
   #tempo small { color: var(--texto2); }
@@ -193,6 +203,8 @@
 
     <div id="transporte">
       <div id="linha"><div class="trilho"></div><div class="progresso"></div><div class="cabeca"></div><div id="marcas"></div></div>
+      <button id="btnMudancas" title="Mostrar ou ocultar a lista das mudanças desta versão (a faixa âmbar na linha do tempo continua)"></button>
+      <div id="mudancas"></div>
       <div id="controles">
         <button class="icone" id="btnInicio" title="Início (Home)">⏮</button>
         <button class="icone" id="btnFrameAntes" title="Frame anterior (←)">◀︎</button>
@@ -357,6 +369,19 @@
 
   function renderMarcas() {
     const box = $('#marcas'); box.innerHTML = ''; if (!dur || !estado) return;
+    const chips = $('#mudancas'); chips.innerHTML = '';
+    const nMud = (estado.mudancas || []).length, ocultas = localStorage.getItem('revisar_mudancas_ocultas') === '1', bm = $('#btnMudancas');
+    chips.classList.toggle('oculto', ocultas); bm.classList.toggle('tem', nMud > 0);
+    bm.textContent = ocultas ? `▸ mostrar as ${nMud} mudanças` : `▾ ocultar as ${nMud} mudanças`;
+    bm.onclick = () => { localStorage.setItem('revisar_mudancas_ocultas', ocultas ? '0' : '1'); renderMarcas(); };
+    for (const c of estado.mudancas || []) {
+      const fim = c.fim != null && c.fim > c.t ? c.fim : c.t, m = document.createElement('div'); m.className = 'mudanca';
+      m.style.left = (c.t / dur * 100) + '%'; m.style.width = ((fim - c.t) / dur * 100) + '%'; m.title = `Mudou: ${tc(c.t)} ${c.texto || ''}`;
+      m.onclick = e => { e.stopPropagation(); irPara(c.t); };
+      m.addEventListener('pointerdown', e => e.stopPropagation());
+      box.appendChild(m);
+      const b = document.createElement('button'); b.textContent = `${tc(c.t).replace(/[.:]\d+$/, '')} ${c.texto || ''}`; b.title = 'Ir para esta mudança'; b.onclick = () => irPara(c.t); chips.appendChild(b);
+    }
     for (const c of estado.comentarios) {
       if (c.t_fim != null && c.t_fim > c.t) {
         const f = document.createElement('div'); f.className = 'faixa'; f.style.left = (c.t / dur * 100) + '%'; f.style.width = ((c.t_fim - c.t) / dur * 100) + '%';

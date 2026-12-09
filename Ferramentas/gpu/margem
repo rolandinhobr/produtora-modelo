@@ -1,0 +1,3 @@
+#!/bin/bash
+# Margem de CPU do computador principal (ver margem.py). Uso: margem ligar|desligar|estado
+exec /usr/bin/env python3 "$(cd "$(dirname "$0")" && pwd -P)/margem.py" "$@"

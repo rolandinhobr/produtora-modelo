@@ -1,6 +1,7 @@
 // Pós-processamento: tilt-shift (faixa nítida no meio) e passe ASCII (cor média por célula + glifo por brilho).
 // Entra uma textura em luz linear; sai na tela em sRGB.
 import * as THREE from 'three';
+import { comHash } from './hash.js';
 
 const VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 const NEUTRO = `vec3 neutro(vec3 c){
@@ -55,7 +56,7 @@ void main(){
 const FINAL = `
 uniform sampler2D tCel, tCelFino, tMascara, tAtlas, tAtlasFino, tFonte, tDir, tAtlasT; uniform vec2 celT; uniform float modoPerto, temDir, nT, lodT, escalaT, fundoT, brilhoT, claroT, cristaMin, cristaMax, florT; uniform vec2 res, grade, gradeFina;
 uniform vec2 cel, celFino; uniform float nGlifos, lumMin, lumMax, brilho, forcaGlifo, base, detalhe, lodAtlas, lodFino, ascii, saturacao, temMascara;
-uniform float focoForca; uniform float comFoco, materiais, forcaChao, forcaCeu, forcaObj, pisoObj, tetoChao, somaFoco; uniform sampler2D tClasse, tAtlasC; uniform float temClasse, nGC, nC, jitter, densC[12], forcaC[12]; uniform vec3 corGlifo; uniform vec4 foco; uniform float focoAtivo, focoProf, focoFaixa, focoFora, focoSatFora, focoPapelFora, focoNest; uniform vec3 corPapel; uniform vec3 tintaSombra; uniform float ceuMolha; uniform sampler2D tAtlasP; uniform float palavraN, palavraC, palavraF, palavraC2, focoSoGente; uniform float bordaAtiva; uniform vec3 corBorda; uniform float jitterChao, nuvemForca; uniform vec3 nuvemCor; uniform float jitterMundo; uniform float pertoDe, pertoAte; uniform float agudo, aditivo, meioTom; uniform vec3 corClara; uniform float escalaCel, corCaixa, nPal, grandeG; uniform sampler2D tPal, tAtlasG; uniform vec3 papel, tinta; uniform float asciiMix, mundoMix, expMult, vinheta, grao, semente; uniform float tsForca, centro, faixa, suave, exposicao, tonal, veuForca, veuRaio, levantar, satFinal; uniform vec2 veuPos; uniform vec3 veuCor, corLevantar;
+uniform float focoForca; uniform float comFoco, materiais, forcaChao, forcaCeu, forcaObj, pisoObj, tetoChao, somaFoco; uniform sampler2D tClasse, tAtlasC; uniform float temClasse, nGC, nC, jitter, densC[12], forcaC[12]; uniform vec3 corGlifo; uniform vec4 foco; uniform float focoAtivo, focoProf, focoFaixa, focoFora, focoSatFora, focoPapelFora, focoNest; uniform vec3 corPapel; uniform vec3 tintaSombra; uniform float ceuMolha; uniform sampler2D tAtlasP; uniform float palavraN, palavraC, palavraF, palavraC2, focoSoGente; uniform float bordaAtiva; uniform vec3 corBorda; uniform float jitterChao, nuvemForca; uniform vec3 nuvemCor; uniform float jitterMundo; uniform float pertoDe, pertoAte; uniform float agudo, aditivo, meioTom; uniform vec3 corClara; uniform float escPx, ladoPal; uniform float escalaCel, corCaixa, nPal, grandeG; uniform sampler2D tPal, tAtlasG; uniform vec3 papel, tinta; uniform float asciiMix, mundoMix, expMult, vinheta, grao, semente; uniform float tsForca, centro, faixa, suave, exposicao, tonal, veuForca, veuRaio, levantar, satFinal; uniform vec2 veuPos; uniform vec3 veuCor, corLevantar;
 ${SRGB}
 ${NEUTRO}
 vec3 ombro(vec3 c){ const float ini = 0.76, desat = 0.15; float pico = max(c.r, max(c.g, c.b)); if (pico < ini) return c; float d = 1.0 - ini; float novo = 1.0 - d * d / (pico + d - ini); c *= novo / pico; float g = 1.0 - 1.0 / (desat * (pico - novo) + 1.0); return mix(c, vec3(novo), g); }
@@ -107,8 +108,8 @@ void main(){
     float mG = textureLod(tAtlasG, vec2((giZ + gz.x) / nGlifos, gz.y), lodZ).r;
     float colP = cz.x + floor(nPal / 2.0);
     bool ehLetra = abs(cz.y) < 0.5 && colP >= 0.0 && colP < nPal;
-    float grande = smoothstep(14.0, 44.0, tz.x);     // de perto, a letra; de longe, o glifo da rampa como qualquer célula
-    float mL = ehLetra ? textureLod(tPal, vec2((colP + gz.x) / nPal, gz.y), max(0.0, log2(256.0 / tz.x))).r : 0.0;
+    float grande = smoothstep(14.0 * escPx, 44.0 * escPx, tz.x);     // de perto, a letra; de longe, o glifo da rampa como qualquer célula
+    float mL = ehLetra ? textureLod(tPal, vec2((colP + gz.x) / nPal, gz.y), max(0.0, log2(ladoPal / tz.x))).r : 0.0;
     // na troca de cor, o fundo escurece um pouco e a letra clareia antes: letra e fundo nunca ficam no mesmo tom
     vec3 fundoZ = mix(papel, sz, corCaixa) * (1.0 - 0.38 * sin(3.14159 * corCaixa));
     vec3 corG = mix(tinta, min(sz * brilho + 0.05, vec3(1.0)), smoothstep(0.08, 0.42, corCaixa));
@@ -116,7 +117,7 @@ void main(){
     zoomCor = mix(fundoZ, corG, forcaZ);
     // linhas das caixas: as da palavra desde o começo, as outras nascem com a cor; somem quando a célula fica pequena
     vec2 dz = min(gz, 1.0 - gz) * tz;
-    float linhaZ = (1.0 - smoothstep(1.0, 2.0, min(dz.x, dz.y))) * smoothstep(12.0, 60.0, tz.x) * (ehLetra ? 1.0 : corCaixa);
+    float linhaZ = (1.0 - smoothstep(escPx, 2.0 * escPx, min(dz.x, dz.y))) * smoothstep(12.0 * escPx, 60.0 * escPx, tz.x) * (ehLetra ? 1.0 : corCaixa);
     zoomCor = mix(zoomCor, mix(tinta, sz * 0.45, corCaixa), linhaZ * 0.85);
   }
   // máscara de detalhe (placas e inserts): célula menor, alinhada à grade fina
@@ -243,7 +244,7 @@ void main(){
   if (asciiMix < 0.999) og = mix(paraSRGB(acabar(texture2D(tFonte, px / res).rgb, px / res)), og, asciiMix);
   // grão de película único sobre a parte fotográfica (fundo e cartões com a mesma textura); muda a cada quadro
   if (grao > 0.0 && asciiMix < 0.999) {
-    vec2 q = floor(px / 1.6) + vec2(semente * 37.0, semente * 91.0);
+    vec2 q = floor(px / (1.6 * escPx)) + vec2(semente * 37.0, semente * 91.0);
     float g = fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453) + fract(sin(dot(q + 17.0, vec2(39.346, 11.135))) * 24634.6345) - 1.0;
     float lg = dot(og, vec3(0.299, 0.587, 0.114));
     og = clamp(og + g * grao * (1.0 - asciiMix) * (0.35 + 1.3 * lg * (1.0 - lg)), 0.0, 1.0);
@@ -271,8 +272,8 @@ function atlasTextura() {
 // Atlas em bitmap do tamanho exato da célula (amostragem sem filtro): o glifo sai nítido como na referência.
 // A célula tem a proporção de um caractere de terminal (largura × altura, ~10 × 14 px em 1080p), e o glifo é fino.
 // Atlas grande da rampa, com mipmaps: para as células gigantes da abertura.
-function atlasGrande(rampa, cel, fonte, peso, tamanho) {
-  const glifos = Array.from(rampa), GW = 128, GH = Math.round(GW * cel[1] / cel[0]);
+function atlasGrande(rampa, cel, fonte, peso, tamanho, esc = 1) {
+  const glifos = Array.from(rampa), GW = 128 * esc, GH = Math.round(GW * cel[1] / cel[0]);
   const cv = document.createElement('canvas'); cv.width = GW * glifos.length; cv.height = GH;
   const g = cv.getContext('2d');
   g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height);
@@ -311,20 +312,39 @@ Object.assign(B57, {
   'L':['#....','#....','#....','#....','#....','#....','#####'],'M':['#...#','##.##','#.#.#','#.#.#','#...#','#...#','#...#'],'N':['#...#','##..#','#.#.#','#.#.#','#..##','#...#','#...#'],
   'P':['####.','#...#','#...#','####.','#....','#....','#....'],'R':['####.','#...#','#...#','####.','#.#..','#..#.','#...#'],'S':['.####','#....','#....','.###.','....#','....#','####.'],
   'T':['#####','..#..','..#..','..#..','..#..','..#..','..#..'],'U':['#...#','#...#','#...#','#...#','#...#','#...#','.###.'],'V':['#...#','#...#','#...#','#...#','#...#','.#.#.','..#..'],
-  'X':['#...#','#...#','.#.#.','..#..','.#.#.','#...#','#...#'],'Y':['#...#','#...#','.#.#.','..#..','..#..','..#..','..#..'],'Z':['#####','....#','...#.','..#..','.#...','#....','#####'],
+  'W':['#...#','#...#','#...#','#.#.#','#.#.#','##.##','#...#'],'X':['#...#','#...#','.#.#.','..#..','.#.#.','#...#','#...#'],'Y':['#...#','#...#','.#.#.','..#..','..#..','..#..','..#..'],'Z':['#####','....#','...#.','..#..','.#...','#....','#####'],
   ';':['.....','..#..','.....','.....','.....','..#..','.#...'],
 });
-function atlasBitmap(rampas, [GW, GH]) {
+// Amplia a matriz do glifo sem mudar o desenho: Scale2x a cada dobra (a diagonal fica limpa, a reta continua reta); fator ímpar repete o pixel.
+function ampliaGlifo(b, esc) {
+  let m = b.map((l) => Array.from(l).map((c) => c === '#'));
+  for (let e = esc; e > 1 && e % 2 === 0; e /= 2) {
+    const h = m.length, w = m[0].length, o = Array.from({ length: h * 2 }, () => Array(w * 2).fill(false));
+    const q = (x, y) => m[Math.max(0, Math.min(h - 1, y))][Math.max(0, Math.min(w - 1, x))];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const A = q(x, y - 1), B = q(x + 1, y), C = q(x - 1, y), D = q(x, y + 1), P = q(x, y);
+      const dif = A !== D && C !== B;
+      o[y * 2][x * 2] = dif && C === A ? C : P; o[y * 2][x * 2 + 1] = dif && A === B ? B : P;
+      o[y * 2 + 1][x * 2] = dif && D === C ? C : P; o[y * 2 + 1][x * 2 + 1] = dif && B === D ? B : P;
+    }
+    m = o;
+  }
+  return { m, passo: esc / (m[0].length / 5) };   // passo: pixels de tela por pixel da matriz (1 quando o Scale2x cobriu a escala toda)
+}
+function atlasBitmap(rampas, [GW0, GH0], esc = 1) {
+  const GW = GW0 * esc, GH = GH0 * esc;
   const nG = Array.from(rampas[0]).length, nC = rampas.length;
   const cv = document.createElement('canvas'); cv.width = GW * nG; cv.height = GH * nC;
   const g = cv.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height); g.fillStyle = '#fff';
-  const pequeno = GW < 5 || GH < 8;
+  const pequeno = GW0 < 5 || GH0 < 8;
   rampas.forEach((r, lin) => Array.from(r).forEach((ch, i) => {
     if (ch === ' ') return;
-    if (pequeno) { const x0 = i * GW + (GW >> 1), y0 = lin * GH + (GH >> 1); g.fillRect(x0, y0, 1, 1); if (i >= 3) g.fillRect(x0, y0 - 1, 1, 1); return; } // grade fina: só um ponto
-    const b = B57[ch]; if (!b) return;
-    const ox = Math.floor((GW - 5) / 2 + 0.5), oy = Math.floor((GH - 7) / 2);
-    b.forEach((l, y) => { for (let x = 0; x < 5; x++) if (l[x] === '#') g.fillRect(i * GW + ox + x, lin * GH + oy + y, 1, 1); });
+    if (pequeno) { const x0 = (i * GW0 + (GW0 >> 1)) * esc, y0 = (lin * GH0 + (GH0 >> 1)) * esc; g.fillRect(x0, y0, esc, esc); if (i >= 3) g.fillRect(x0, y0 - esc, esc, esc); return; } // grade fina: só um ponto
+    const b = B57[ch] ?? B57[ch.normalize('NFD')[0]]; if (!b) return;   // letra acentuada usa a base; o conferir.py acusa o que não existe
+    const ox = Math.floor((GW0 - 5) / 2 + 0.5) * esc, oy = Math.floor((GH0 - 7) / 2) * esc;
+    if (esc === 1) { b.forEach((l, y) => { for (let x = 0; x < 5; x++) if (l[x] === '#') g.fillRect(i * GW + ox + x, lin * GH + oy + y, 1, 1); }); return; }
+    const { m, passo } = ampliaGlifo(b, esc);
+    m.forEach((l, y) => l.forEach((v, x) => { if (v) g.fillRect(i * GW + ox + x * passo, lin * GH + oy + y * passo, passo, passo); }));
   }));
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.NearestFilter;
@@ -365,34 +385,38 @@ export class Pos {
     this.r = renderer; this.W = W; this.H = H;
     const f = { celula: 7, proporcao: 1.5, pesoGlifo: 'normal', tamanhoGlifo: 0.78, rampa: " .':;⁞+*o%0@", lum: [0.36, 0.95], brilho: 1.65, forca: 1.0, base: 0.75, detalhe: 8, celulaFina: 0.5, saturacao: 1.0, ascii: true, ...filtro };
     const t = { forca: 9, centro: 0.5, faixa: 0.1, suave: 0.32, ...ts };
-    const cel = [Math.max(2, Math.round(f.celula * escala)), Math.max(2, Math.round(f.celula * f.proporcao * escala))];
+    // Em escala inteira (4K = 2) a célula é exatamente N vezes a de 1080p: mesmas colunas e linhas, e o sorteio por célula continua o mesmo.
+    const inteira = Number.isInteger(escala) && escala >= 1;
+    const cel0 = [Math.max(2, Math.round(f.celula)), Math.max(2, Math.round(f.celula * f.proporcao))];
+    const cel = inteira ? cel0.map((v) => v * escala) : [Math.max(2, Math.round(f.celula * escala)), Math.max(2, Math.round(f.celula * f.proporcao * escala))];
     this.cols = Math.ceil(W / cel[0]); this.rows = Math.ceil(H / cel[1]);
     const op = { type: THREE.HalfFloatType, depthBuffer: false };
     this.rtA = new THREE.WebGLRenderTarget(W, H, op);
     this.rtB = new THREE.WebGLRenderTarget(W, H, op);
     this.rtCel = new THREE.WebGLRenderTarget(this.cols, this.rows, { ...op, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
-    const celFino = cel.map((v) => Math.max(2, Math.round(v * f.celulaFina)));
+    const celFino0 = (inteira ? cel0 : cel).map((v) => Math.max(2, Math.round(v * f.celulaFina)));
+    const celFino = inteira ? celFino0.map((v) => v * escala) : celFino0, escA = inteira ? escala : 1;   // escA: o atlas em bitmap é desenhado na medida de 1080p e ampliado
     const fonte = f.fonte || 'Menlo, "DejaVu Sans Mono", monospace';
     const at = atlas(f.rampa, cel, fonte, f.pesoGlifo, f.tamanhoGlifo, f.limiarGlifo ?? 0);
     const RAMPAS = f.classes?.rampas || ['      ', ' .:+*#', " .'`,:", '!|l1I|', '.o*%&@', ",'\"^/|", '.oO0Q@', '.-=|/H', '.:=+#H', '.-~^/#', '.:+#%@', '      '];
-    const atC = f.classes?.bitmap ? atlasBitmap(RAMPAS, cel) : atlasClasses(RAMPAS, cel, fonte, f.pesoGlifo, f.tamanhoGlifo, f.limiarGlifo ?? 0);
-    const atFino = f.classes ? (f.classes.bitmap ? atlasBitmap(RAMPAS, celFino) : atlasClasses(RAMPAS, celFino, fonte, f.pesoGlifo, f.tamanhoGlifo, f.limiarFino ?? f.limiarGlifo ?? 0)) : atlas(f.rampa, celFino, fonte, f.pesoGlifo, f.tamanhoGlifo, f.limiarGlifo ?? 0);
+    const atC = f.classes?.bitmap ? atlasBitmap(RAMPAS, inteira ? cel0 : cel, escA) : atlasClasses(RAMPAS, cel, fonte, f.pesoGlifo, f.tamanhoGlifo, f.limiarGlifo ?? 0);
+    const atFino = f.classes ? (f.classes.bitmap ? atlasBitmap(RAMPAS, celFino0, escA) : atlasClasses(RAMPAS, celFino, fonte, f.pesoGlifo, f.tamanhoGlifo, f.limiarFino ?? f.limiarGlifo ?? 0)) : atlas(f.rampa, celFino, fonte, f.pesoGlifo, f.tamanhoGlifo, f.limiarGlifo ?? 0);
     this.colsF = Math.ceil(W / celFino[0]); this.rowsF = Math.ceil(H / celFino[1]);
     this.rtCelFino = new THREE.WebGLRenderTarget(this.colsF, this.rowsF, { ...op, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
     const res = new THREE.Vector2(W, H);
     const tx = { celula: [8, 9], escala: 1.35, fundo: 0.55, brilho: 1.7, claro: 0, crista: [0.35, 0.75], flores: 0.025, ...(filtro.textura || {}) };
     const celT = tx.celula.map((v) => Math.max(3, Math.round(v * escala)));
     const atT = atlasTextura();
-    const atG = atlasGrande(f.rampa, cel, fonte, f.pesoGlifo, f.tamanhoGlifo);
+    const atG = atlasGrande(f.rampa, cel, fonte, f.pesoGlifo, f.tamanhoGlifo, Math.max(1, Math.round(escala)));
     const tsU = { forca: { value: t.forca * escala }, centro: { value: t.centro }, faixa: { value: t.faixa }, suave: { value: t.suave } };
     this.temTS = t.forca > 0;
     this.borra = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: BORRA, uniforms: { tFonte: { value: null }, tCoc: { value: null }, comFoco: { value: foco ? 1 : 0 }, dir: { value: new THREE.Vector2(1, 0) }, res: { value: res }, ...tsU } });
     this.celula = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: CELULA, uniforms: { tCor: { value: null }, tNitida: { value: null }, res: { value: res }, cel: { value: new THREE.Vector2(...cel) }, centro: { value: f.amostra === 'centro' ? 1 : (f.amostra === 'medoide' ? 2 : 0) } } });
     this.celulaFina = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: CELULA, uniforms: { tCor: { value: null }, tNitida: { value: null }, res: { value: res }, cel: { value: new THREE.Vector2(...celFino) }, centro: { value: f.amostra === 'centro' ? 1 : (f.amostra === 'medoide' ? 2 : 0) } } });
     this.final = new THREE.ShaderMaterial({
-      vertexShader: VERT, fragmentShader: FINAL,
+      vertexShader: VERT, fragmentShader: comHash(FINAL, { filtro: f }),
       uniforms: {
-        tCel: { value: this.rtCel.texture }, tCelFino: { value: this.rtCelFino.texture }, tMascara: { value: null }, temMascara: { value: 0 },
+        escPx: { value: escala }, ladoPal: { value: 256 * Math.max(1, Math.round(escala)) }, tCel: { value: this.rtCel.texture }, tCelFino: { value: this.rtCelFino.texture }, tMascara: { value: null }, temMascara: { value: 0 },
         celFino: { value: new THREE.Vector2(...celFino) }, gradeFina: { value: new THREE.Vector2(this.colsF, this.rowsF) }, lodFino: { value: 0 },
         tAtlas: { value: at.tex }, tAtlasFino: { value: atFino.tex }, tFonte: { value: null }, res: { value: res }, grade: { value: new THREE.Vector2(this.cols, this.rows) },
         cel: { value: new THREE.Vector2(...cel) }, nGlifos: { value: at.n }, lumMin: { value: f.lum[0] }, lumMax: { value: f.lum[1] }, brilho: { value: f.brilho },
@@ -405,7 +429,7 @@ export class Pos {
         densC: { value: f.classes?.dens || [0, 1, 0.62, 1, 1, 1, 1, 1, 1, 1, 1, 0] }, forcaC: { value: f.classes?.forca || [0, 0.35, 0.75, 1, 1, 1, 1, 0.8, 0.8, 0.8, 1, 0] },
         corGlifo: { value: new THREE.Vector3(...(f.corGlifo || [1, 0.94, 0.82])) },
         foco: { value: new THREE.Vector4(0.5, 0.5, 0.3, 0.3) }, focoForca: { value: 1 }, focoAtivo: { value: 0 }, focoProf: { value: 0 }, focoFaixa: { value: 0 }, focoFora: { value: f.foco?.fora ?? 0.35 }, focoSatFora: { value: f.foco?.satFora ?? 0.85 }, focoPapelFora: { value: f.foco?.papelFora ?? 0.0 }, focoNest: { value: f.foco?.nest ? 1 : 0 }, corPapel: { value: new THREE.Vector3(...(f.foco?.papel || [0.88, 0.8, 0.66])) },
-        tintaSombra: { value: new THREE.Vector3(...(f.tintaSombra || [0, 0, 0])) }, ceuMolha: { value: f.ceuMolha ?? 2 }, tAtlasP: { value: f.palavra ? atlasBitmap([f.palavra.texto], cel).tex : null }, palavraN: { value: f.palavra ? Array.from(f.palavra.texto).length : 0 }, palavraC: { value: f.palavra?.classe ?? 8 }, palavraC2: { value: f.palavra?.classe2 ?? -9 }, focoSoGente: { value: f.foco?.soGente ? 1 : 0 }, palavraF: { value: f.palavra?.forca ?? 1 }, bordaAtiva: { value: f.borda ? 1 : 0 }, corBorda: { value: new THREE.Vector3(...(f.borda?.cor || [0.925, 0.875, 0.753])) }, jitterChao: { value: f.classes?.jitterChao ?? 0.6 }, nuvemForca: { value: f.nuvem?.forca ?? 0 }, nuvemCor: { value: new THREE.Vector3(...(f.nuvem?.cor || [0.62, 0.62, 0.74])) }, jitterMundo: { value: f.classes?.jitterMundo ? 1 : 0 }, pertoDe: { value: f.perto ? Math.log(1 + f.perto[0]) / Math.log(701) : 0 }, pertoAte: { value: f.perto ? Math.log(1 + f.perto[1]) / Math.log(701) : 0 }, agudo: { value: f.agudo ?? 0 }, aditivo: { value: f.aditivo ?? 0 }, meioTom: { value: f.meioTom ?? 0 }, corClara: { value: new THREE.Color(f.corClara ?? '#ffffff') }, escalaCel: { value: 1 }, corCaixa: { value: 0 }, nPal: { value: 1 }, tPal: { value: null }, papel: { value: new THREE.Vector3(1, 1, 1) }, tinta: { value: new THREE.Vector3() }, tAtlasG: { value: atG.tex }, grandeG: { value: atG.G }, asciiMix: { value: 1 }, mundoMix: { value: 1 }, expMult: { value: 1 }, vinheta: { value: 0 }, grao: { value: f.grao ?? 0 }, semente: { value: 0 },
+        tintaSombra: { value: new THREE.Vector3(...(f.tintaSombra || [0, 0, 0])) }, ceuMolha: { value: f.ceuMolha ?? 2 }, tAtlasP: { value: f.palavra ? atlasBitmap([f.palavra.texto], inteira ? cel0 : cel, escA).tex : null }, palavraN: { value: f.palavra ? Array.from(f.palavra.texto).length : 0 }, palavraC: { value: f.palavra?.classe ?? 8 }, palavraC2: { value: f.palavra?.classe2 ?? -9 }, focoSoGente: { value: f.foco?.soGente ? 1 : 0 }, palavraF: { value: f.palavra?.forca ?? 1 }, bordaAtiva: { value: f.borda ? 1 : 0 }, corBorda: { value: new THREE.Vector3(...(f.borda?.cor || [0.925, 0.875, 0.753])) }, jitterChao: { value: f.classes?.jitterChao ?? 0.6 }, nuvemForca: { value: f.nuvem?.forca ?? 0 }, nuvemCor: { value: new THREE.Vector3(...(f.nuvem?.cor || [0.62, 0.62, 0.74])) }, jitterMundo: { value: f.classes?.jitterMundo ? 1 : 0 }, pertoDe: { value: f.perto ? Math.log(1 + f.perto[0]) / Math.log(701) : 0 }, pertoAte: { value: f.perto ? Math.log(1 + f.perto[1]) / Math.log(701) : 0 }, agudo: { value: f.agudo ?? 0 }, aditivo: { value: f.aditivo ?? 0 }, meioTom: { value: f.meioTom ?? 0 }, corClara: { value: new THREE.Color(f.corClara ?? '#ffffff') }, escalaCel: { value: 1 }, corCaixa: { value: 0 }, nPal: { value: 1 }, tPal: { value: null }, papel: { value: new THREE.Vector3(1, 1, 1) }, tinta: { value: new THREE.Vector3() }, tAtlasG: { value: atG.tex }, grandeG: { value: atG.G }, asciiMix: { value: 1 }, mundoMix: { value: 1 }, expMult: { value: 1 }, vinheta: { value: 0 }, grao: { value: f.grao ?? 0 }, semente: { value: 0 },
         tDir: { value: null }, temDir: { value: 0 }, modoPerto: { value: tx.modo === 'detalhe' ? 1 : 0 }, tAtlasT: { value: atT.tex }, nT: { value: atT.n }, celT: { value: new THREE.Vector2(...celT) },
         lodT: { value: Math.max(0, Math.log2(atT.G / (celT[1] * tx.escala)) - 0.5) }, escalaT: { value: tx.escala }, fundoT: { value: tx.fundo }, brilhoT: { value: tx.brilho }, claroT: { value: tx.claro },
         cristaMin: { value: tx.crista[0] }, cristaMax: { value: tx.crista[1] }, florT: { value: tx.flores },

@@ -6,9 +6,15 @@ específico de um projeto vai para a `documentação/` do projeto, nunca aqui.
 ## Inegociáveis
 
 - Música e efeitos só de biblioteca licenciada, de repositório que a casa paga (Artlist, Epidemic) ou de uso comercial livre.
+- **NUNCA usar a ElevenLabs para isolamento de voz**. Limpeza e isolamento de voz rodam local, no PC pela Ponte (ex.: DeepFilterNet em `C:\voz\venv`) ou no Resolve
+  Studio. Vale para qualquer projeto, sessão ou agente; quem delega repassa no briefing.
 
 ## Não fazemos
 
+- **Fala recortada sem passar pelo ouvido.** Narração gerada em blocos e recortada em falas, locução cortada de uma
+  gravação, voz de apresentador remontada: todo recorte de fala passa pelo `ouvido` da skill `/cortes-de-fala`
+  (`Ilha de Edição/cortes-de-fala.md`), com a primeira e a última palavra de cada fala declaradas, antes de ir à
+  mixagem e ao dono. O modelo não ouve, e retranscrever o recorte completa a palavra que falta.
 - Usar a mix L/R do gravador multipista como voz por padrão: escolha a faixa de voz pelo ouvido e pela medição (ruído,
   sibilância).
 - Pôr efeito de ação ritmada (passos, digitação, toques no celular, batidas, cliques) solto por cima, do jeito que

@@ -43,6 +43,15 @@ function matFixo(matPadrao) {
 const DEF_FARDA = { tronco: 'troncoFarda', chapeus: ['quepe'], roupa: ['#1f49b8', '#1b3fa4', '#2553c6'], calca: ['#f0ead8', '#e6dfc9'], pele: ['#d8b08c', '#c99a74', '#a8795a', '#8a5e44'], corChapeu: ['#16204a'] };
 const DEF_SERTANEJO = { tronco: ['troncoCouro', 'troncoCamisa'], chapeus: ['couro', 'couro', 'palha'], roupa: ['#f4ecd8', '#e9dcbc', '#d7b98a', '#3a5e96'], calca: ['#6e5234', '#8c6a44', '#4d5a78'], pele: ['#a8795a', '#8a5e44', '#6e4a36', '#c99a74'], corChapeu: ['#7a4a22', '#955a28', '#5e3618', '#e0b854'] };
 const POSES = {
+  // varredor: corpo curvado, os dois braços indo e voltando na frente
+  // continência: mão direita na aba do chapéu; a cavalo, a mesma mão com as pernas de montar
+  continencia: (t) => ({ bD: -1.5, cD: -1.98, bE: 0.03, cE: -0.12, lean: Math.sin(t * 1.4) * 0.006 }),
+  montaContinencia: () => ({ pE: -1.25, pD: -1.25, jE: 1.25, jD: 1.25, bE: -0.55, cE: -0.8, bD: -1.5, cD: -1.98, lean: -0.03 }),
+  // de joelhos, curvado até o chão, as mãos apoiadas: o ouvido escuta o chão
+  ouvidoNoChao: (t) => ({ pE: -1.75, pD: -1.75, jE: 2.2, jD: 2.2, bE: -1.1, cE: -0.5, bD: -1.1, cD: -0.5, lean: 1.5 + Math.sin(t * 1.1) * 0.012 }),
+  // cansado: curvado, as mãos nos joelhos, respirando fundo
+  maosJoelhos: (t) => ({ pE: -0.5, pD: -0.42, jE: 0.5, jD: 0.42, bE: -1.1, cE: -0.25, bD: -1.05, cD: -0.25, lean: 0.75 + Math.sin(t * 3.4) * 0.05 }),
+  varre: (t) => ({ bE: -0.75 + Math.sin(t * 3.1) * 0.4, cE: -0.45, bD: -0.6 + Math.sin(t * 3.1) * 0.4, cD: -0.45, lean: 0.42 }),
   parado: (t) => ({ bE: 0.02 + Math.sin(t * 1.3) * 0.012, cE: -0.2, bD: 0.02 - Math.sin(t * 1.3) * 0.008, cD: -0.2, lean: Math.sin(t * 1.5) * 0.006 }),
   // de pé esperando, viva: respira, o peso passa de uma perna para a outra a cada 3–4 s, as mãos juntas na frente
   espera: (t) => { const w = Math.sin(t * 0.9), b = Math.sin(t * 1.55); return { pE: 0.04 * w, pD: -0.04 * w, jE: 0.05 + 0.09 * Math.max(0, w), jD: 0.05 + 0.09 * Math.max(0, -w), bE: -0.32 + b * 0.015, cE: -1.25, bD: -0.3 + b * 0.015, cD: -1.3, lean: 0.02 + b * 0.012 }; },
@@ -59,7 +68,7 @@ const POSES = {
   montaSabre: (t) => ({ pE: -1.25, pD: -1.25, jE: 1.25, jD: 1.25, bE: -0.55, cE: -0.8, bD: -2.5 + Math.sin(t * 3) * 0.2, cD: -0.3, lean: 0.05 }),
 };
 
-const DY_POSE = { sentadoChao: -0.23 };   // quanto o corpo desce (em altura de boneco) para a pose apoiar no chão
+const DY_POSE = { sentadoChao: -0.23, ouvidoNoChao: -0.2 };   // quanto o corpo desce (em altura de boneco) para a pose apoiar no chão
 
 export function construirObjetos(cena, { scene, altura, r, matPadrao, texBandeira, atualizadores }) {
   // piso de cada casa de portal: o ponto mais alto do terreno sob o cômodo (o terreno nunca atravessa o piso); quem está dentro pisa nele
@@ -83,7 +92,7 @@ export function construirObjetos(cena, { scene, altura, r, matPadrao, texBandeir
   for (const c of cena.cavalaria || []) {
     const curva = new THREE.CatmullRomCurve3(c.pontos.map(([x, z]) => new THREE.Vector3(x, 0, z)));
     for (let i = 0; i < (c.n ?? 8); i++) {
-      cavaleiros.push({ h: { caminho: { inicio: (c.inicio ?? 0) - Math.floor(i / (c.colunas ?? 3)) * (c.espaco ?? 2.2), vel: c.vel ?? 6, lat: ((i % (c.colunas ?? 3)) - ((c.colunas ?? 3) - 1) / 2) * (c.largura ?? 1.5) }, escala: c.escala ?? 1.35, pose: c.pose || 'monta', cavalo: { cor: escolha(c.pelagem || ['#5a3820', '#6e4526', '#2c1c12', '#8a5a30', '#d8d0c0']) } },
+      cavaleiros.push({ h: { caminho: { ...(c.t0 !== undefined ? { t0: c.t0 } : {}), inicio: (c.inicio ?? 0) - Math.floor(i / (c.colunas ?? 3)) * (c.espaco ?? 2.2), vel: c.vel ?? 6, lat: ((i % (c.colunas ?? 3)) - ((c.colunas ?? 3) - 1) / 2) * (c.largura ?? 1.5) }, escala: c.escala ?? 1.35, pose: c.pose || 'monta', cavalo: { cor: escolha(c.pelagem || ['#5a3820', '#6e4526', '#2c1c12', '#8a5a30', '#d8d0c0']) } },
         m: { ...vestir({ ...defOf(c.tipo), ...(c.def || {}) }, escolha), arma: c.arma ?? 'sabre' }, curva, fase: r() * 6.28 });
     }
   }
@@ -101,7 +110,7 @@ export function construirObjetos(cena, { scene, altura, r, matPadrao, texBandeir
       corpos.instanceColor.needsUpdate = true; pernas.forEach((im) => { im.instanceColor.needsUpdate = true; });
     }
     const o = new THREE.Object3D(), A = new THREE.Matrix4(), Bm = new THREE.Matrix4(), Cm = new THREE.Matrix4(), Sm = new THREE.Matrix4(), v = new THREE.Vector3(), tg = new THREE.Vector3(), w3 = new THREE.Vector3();
-    todos.forEach((p, i) => { if (p.curva) p.L = p.curva.getLength(); if (p.fase === undefined) p.fase = (i * 2.39996) % 6.2832; });
+    todos.forEach((p, i) => { if (p.curva) p.L = p.curva.getLength(); if (p.fase === undefined) p.fase = p.h.fase ?? (i * 2.39996) % 6.2832; });
     // onde está no tempo t: {x, z, ry, vel, voltas da passada, amp, corre, rit (0 parado, 1 no passo cheio), hx, hz (direção)}.
     // No caminho, a arrancada em t0 e as paradas (em "para", no fim do caminho e na queda) são suaves: a velocidade vai a zero sem tranco.
     const noCaminho = (p, t, gait, es) => {
@@ -171,10 +180,10 @@ export function construirObjetos(cena, { scene, altura, r, matPadrao, texBandeir
         } else {
           // a pé: pernas pela distância, braço oposto à perna (o fuzil vai no ombro), sobe-e-desce e inclinação na corrida
           const P0 = POSES[h.pose || 'parado'](tf), am = M.amp, cr = M.corre, solto = !h.pose || h.pose === 'parado' || h.pose === 'espera';
-          const pernas = { pE: sf * am, pD: -sf * am, jE: (0.1 + Math.max(0, Math.sin(fz + 1.2)) * (0.7 + 0.5 * cr)) * M.rit, jD: (0.1 + Math.max(0, -Math.sin(fz + 1.2)) * (0.7 + 0.5 * cr)) * M.rit };
+          const pernas = h.carregado ? {} : { pE: sf * am, pD: -sf * am, jE: (0.1 + Math.max(0, Math.sin(fz + 1.2)) * (0.7 + 0.5 * cr)) * M.rit, jD: (0.1 + Math.max(0, -Math.sin(fz + 1.2)) * (0.7 + 0.5 * cr)) * M.rit };
           const braco = !m.arma ? { bE: -sf * am * 0.9, cE: -0.3 - 0.9 * cr, bD: sf * am * 0.9, cD: -0.3 - 0.9 * cr } : m.arma === 'fuzil' || m.arma === 'trabuco' ? { bE: -sf * am * 0.9, cE: -0.3 - 0.8 * cr, bD: 0.12, cD: -2.75 } : { bD: -0.4 - 0.2 * cr, cD: -1.3, bE: -sf * am * 0.9, cE: -0.3 - 0.8 * cr };
           const Pm = solto ? { ...P0, ...braco, ...pernas, lean: 0.03 + 0.1 * cr } : { ...P0, ...pernas, lean: (P0.lean ?? 0) + 0.06 * cr };
-          const bob = Math.abs(sf) * (0.012 + 0.03 * cr) * es * M.rit, esp = h.pose === 'espera', bal = h.balanca ?? (esp ? 0.016 : 0);
+          const bob = (h.carregado ? 0 : Math.abs(sf) * (0.012 + 0.03 * cr) * es * M.rit), esp = h.pose === 'espera', bal = h.balanca ?? (esp ? 0.016 : 0);
           o.position.set(x, y + bob + (h.dy ?? DY_POSE[h.pose] ?? 0) * es, z); o.rotation.set(0, ry + (esp ? 0.07 * Math.sin(tf * 0.31) : 0), bal * Math.sin(tf * 0.9), 'YXZ'); o.scale.setScalar(es); o.updateMatrix();
           elenco.pose(m, o.matrix, mistura(P0, Pm, suave(Math.min(1, M.rit * 1.6))));
         }
@@ -337,7 +346,7 @@ export function construirObjetos(cena, { scene, altura, r, matPadrao, texBandeir
     // burro: tronco, pescoço curto, cabeça grande e orelha comprida; pernas com pivô no alto, que andam de verdade. Boi: chifre no lugar da orelha.
     const ALT = 0.42, zP = [0.2, 0.2, -0.2, -0.2], xP = [-0.075, 0.075, -0.075, 0.075];
     const cabeca = tb.boi ? [capsula(0.014, 0.13, -0.08, 0.86, 0.36, '#e8e0cc', 0, 0.9), capsula(0.014, 0.13, 0.08, 0.86, 0.36, '#e8e0cc', 0, -0.9)] : [capsula(0.018, 0.14, -0.05, 0.93, 0.33, '#ffffff', -0.25), capsula(0.018, 0.14, 0.05, 0.93, 0.33, '#ffffff', -0.25)];
-    const g = juntar([capsula(0.12, 0.36, 0, 0.5, 0, '#ffffff', Math.PI / 2), esfera(0.13, 0, 0.52, 0.17, '#ffffff', 1, 1.05, 1, 8), esfera(0.135, 0, 0.53, -0.18, '#ffffff', 1, 1.05, 1.05, 8), capsula(0.06, 0.16, 0, 0.66, 0.27, '#ffffff', -0.8), esfera(0.075, 0, 0.79, 0.38, '#ffffff', 0.75, 0.85, 1.5, 7), esfera(0.042, 0, 0.75, 0.47, '#d9d2c2', 0.85, 0.8, 1, 6), capsula(0.012, 0.2, 0, 0.48, -0.33, '#2a241c', 0.35), ...cabeca]);
+    const g = tb.lhama ? juntar([capsula(0.115, 0.32, 0, 0.5, 0, '#ffffff', Math.PI / 2), esfera(0.125, 0, 0.5, -0.17, '#ffffff', 1, 1.05, 1.05, 8), esfera(0.125, 0, 0.51, 0.15, '#ffffff', 1, 1.05, 1, 8), capsula(0.05, 0.3, 0, 0.74, 0.26, '#ffffff', 0.16), esfera(0.07, 0, 0.94, 0.31, '#ffffff', 0.8, 0.85, 1.25, 7), esfera(0.03, 0, 0.92, 0.39, '#5a4632', 0.8, 0.7, 1, 5), capsula(0.012, 0.09, -0.035, 1.03, 0.29, '#ffffff', -0.1), capsula(0.012, 0.09, 0.035, 1.03, 0.29, '#ffffff', -0.1), esfera(0.03, 0, 0.56, -0.3, '#ffffff', 1, 1.2, 0.8, 5)]) : juntar([capsula(0.12, 0.36, 0, 0.5, 0, '#ffffff', Math.PI / 2), esfera(0.13, 0, 0.52, 0.17, '#ffffff', 1, 1.05, 1, 8), esfera(0.135, 0, 0.53, -0.18, '#ffffff', 1, 1.05, 1.05, 8), capsula(0.06, 0.16, 0, 0.66, 0.27, '#ffffff', -0.8), esfera(0.075, 0, 0.79, 0.38, '#ffffff', 0.75, 0.85, 1.5, 7), esfera(0.042, 0, 0.75, 0.47, '#d9d2c2', 0.85, 0.8, 1, 6), capsula(0.012, 0.2, 0, 0.48, -0.33, '#2a241c', 0.35), ...cabeca]);
     const carga = juntar([caixa(0.26, 0.05, 0.34, 0, 0.645, -0.02, '#6a4a2e'), caixa(0.1, 0.2, 0.26, -0.19, 0.52, -0.02, tb.corCarga || '#d8c8a0'), caixa(0.1, 0.2, 0.26, 0.19, 0.52, -0.02, '#c4ad80'), esfera(0.09, 0, 0.72, -0.02, tb.corCarga || '#d8c8a0', 1.3, 0.75, 1.25, 7)]);
     const perna = (x, z) => juntar([capsula(0.03, 0.18, x, ALT - 0.12, z, '#ffffff'), capsula(0.02, 0.16, x, ALT - 0.31, z, '#ffffff'), cilindro(0.026, 0.028, 0.035, x, 0.018, z, '#1e1812', 6)]);
     const cores = tb.cores || ['#6e5a48', '#7a6652', '#5e4c3c', '#8a7660', '#6a5848'], c = new THREE.Color(), oB = new THREE.Object3D(), A0 = new THREE.Matrix4(), B0 = new THREE.Matrix4(), C0 = new THREE.Matrix4(), zero = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -345,7 +354,7 @@ export function construirObjetos(cena, { scene, altura, r, matPadrao, texBandeir
     for (let i = 0; i < n; i++) { c.set(escolha(cores)); imB.setColorAt(i, c); imP.forEach((q) => q.setColorAt(i, c)); }
     imB.instanceColor.needsUpdate = true; imP.forEach((q) => { q.instanceColor.needsUpdate = true; });
     for (const q of [imB, imC, ...imP]) { if (!q) continue; q.castShadow = q.receiveShadow = true; q.frustumCulled = false; q.userData.classe = 1; scene.add(q); }
-    (globalThis.__figuras ||= []).push({ tipo: 'instancias', nome: tb.boi ? 'boiada' : 'burros', im: imB, n });
+    (globalThis.__figuras ||= []).push({ tipo: 'instancias', nome: tb.lhama ? 'lhamas' : tb.boi ? 'boiada' : 'burros', im: imB, n });
     const quedas = tb.quedas || {}, Mx = new THREE.Matrix4(), Fx = new THREE.Matrix4(), Px = new THREE.Matrix4(), Lx = new THREE.Matrix4(), Sx = new THREE.Matrix4();
     // passo do burro (e do boi): andando, 0,42 rad e ciclo de 0,65·escala; acima de 1·escala por segundo, galope (0,8 rad, até 2,8 ciclos/s)
     const passoB = (vv) => (vv > 1.0 * es ? { amp: 0.8, ciclo: Math.max(1.9 * es, vv / 2.8), bob: 0.1 } : { amp: 0.42, ciclo: 0.65 * es, bob: 0.025 });

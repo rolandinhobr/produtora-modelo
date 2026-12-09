@@ -11,6 +11,14 @@ produtora. O comando é `<g>/gpu`. A regra e as receitas estão em `GPU.md`: lei
 A ferramenta não decide estética. Look, intensidade da textura e formato de entrega vêm da peça (briefing, ficha,
 documentação); daqui sai só o jeito mais rápido de executar sem mudar a imagem.
 
+## Margem do computador principal
+
+O computador que o dono está usando não pode travar por excesso de processamento. `<g>/margem` fica
+ligado por padrão (80%) e só existe no Mac: o PC que recebe tarefas pela Ponte pode ir no talo. Quando o uso total passa do
+limite, processos de trabalho pesados andam mais devagar, em pulsos; nada é encerrado. Apps em `/Applications`, o sistema
+e o Claude ficam de fora, e ela não limita GPU nem memória. Pedidos como "desliga a margem" ou "sobe o limite para 90":
+`<g>/margem desligar` ou `<g>/margem ligar --limite 90`.
+
 ## Fluxo
 
 1. **Onde roda**: pela Ponte, `pc onde render` (ou o tipo da tarefa), como manda a regra da casa. PC com vaga de GPU

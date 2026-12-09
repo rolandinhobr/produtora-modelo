@@ -9,3 +9,4 @@ silero-vad
 torch
 transformers
 num2words
+pillow

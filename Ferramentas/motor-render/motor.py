@@ -74,6 +74,85 @@ def rodar(cmd: list[str], **kw) -> subprocess.CompletedProcess:
     return r
 
 
+VIGIA_S = float(os.environ.get("MOTOR_VIGIA", "300"))   # segundos sem a parte crescer = travada
+
+
+BLOCO = int(os.environ.get("MOTOR_BLOCO", "2400"))   # quadros por bloco dentro de cada parte
+
+
+def rodar_parte(cmd: list[str], saida: Path, tentativas: int = 4) -> str:
+    """Roda a parte em blocos de BLOCO quadros, cada um num arquivo, e junta no fim. Se um bloco falha (leitura do
+    NAS que some por um instante, 04/12/2026) ou trava, refaz só aquele bloco, com espera, até `tentativas` vezes;
+    os blocos prontos ficam. Sem copiar mídia para o disco local."""
+    i_de, i_ate, i_sai = cmd.index("--de") + 1, cmd.index("--ate") + 1, cmd.index("--saida") + 1
+    a, b = int(cmd[i_de]), int(cmd[i_ate])
+    cortes = list(range(a, b, BLOCO)) + [b]
+    blocos = list(zip(cortes[:-1], cortes[1:]))
+    if len(blocos) <= 1:
+        return _rodar_com_retentativa(cmd, saida, tentativas)
+    logs, arqs = [], []
+    for j, (x, y) in enumerate(blocos):
+        arq = saida.with_name(f"{saida.stem}_b{j:03d}{saida.suffix}")
+        c = list(cmd); c[i_de], c[i_ate], c[i_sai] = str(x), str(y), str(arq)
+        logs.append(_rodar_com_retentativa(c, arq, tentativas))
+        arqs.append(arq)
+    lista = saida.with_name(f"{saida.stem}_blocos.txt")
+    lista.write_text("".join(f"file '{p.name}'\n" for p in arqs))
+    rodar(["ffmpeg", "-v", "error", "-y", "-nostdin", "-f", "concat", "-safe", "0", "-i", str(lista), "-c", "copy",
+           str(saida)])
+    for p in arqs:
+        p.unlink(missing_ok=True)   # intermediário do próprio render, já dentro da parte juntada
+    return "\n".join(logs)
+
+
+def _rodar_com_retentativa(cmd: list[str], saida: Path, tentativas: int) -> str:
+    for t in range(tentativas):
+        try:
+            return _rodar_parte(cmd, saida)
+        except (ParteTravada, MotorErro) as e:
+            if t + 1 == tentativas:
+                raise MotorErro(str(e))
+            espera = 5 * (t + 1)
+            print(f"motor: {saida.name} falhou ({str(e).splitlines()[0][:120]}); refazendo só este trecho em "
+                  f"{espera} s ({t + 2}/{tentativas})", flush=True)
+            time.sleep(espera)
+    raise AssertionError
+
+
+class ParteTravada(Exception):
+    pass
+
+
+def _rodar_parte(cmd: list[str], saida: Path) -> str:
+    """Roda uma parte da imagem com vigia: se o arquivo da parte não cresce por VIGIA_S segundos, mata o grupo de
+    processos (o motor e os ffmpeg filhos) e falha com erro, em vez de esperar para sempre. Saídas vão para arquivo,
+    não para pipe."""
+    log = saida.with_suffix(".log")
+    with open(log, "w") as lg:
+        p = subprocess.Popen(cmd, stdout=lg, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+        tam, visto = -1, time.time()
+        while p.poll() is None:
+            time.sleep(5)
+            # no PC (NVENC) a imagem cresce no .h264/.hevc ao lado e o .mp4 só nasce no fim
+            vivos = (saida, saida.with_suffix(".h264"), saida.with_suffix(".hevc"))
+            t = sum(f.stat().st_size for f in vivos if f.exists())
+            if t != tam:
+                tam, visto = t, time.time()
+            elif time.time() - visto > VIGIA_S:
+                try:
+                    os.killpg(p.pid, 9)   # só POSIX; no Windows cai no kill do processo
+                except (OSError, AttributeError):
+                    p.kill()
+                p.wait()
+                raise ParteTravada(f"parte travada (sem crescer há {VIGIA_S:.0f} s, {tam} bytes): {saida.name}\n"
+                                f"{log.read_text()[-1500:]}")
+    txt = log.read_text()
+    if p.returncode:
+        raise MotorErro(f"falhou: {' '.join(cmd[:6])} ...\n{txt[-2000:]}")
+    linhas = [x for x in txt.splitlines() if not x.startswith("[") or " quadros em " in x]
+    return "\n".join(linhas).strip()
+
+
 # ------------------------------------------------------------------ Mac
 def motor_mac() -> Path:
     """Compila o motor do Mac quando o fonte muda (swiftc -O; ~30 s na primeira vez)."""
@@ -120,6 +199,18 @@ def ponte_configurada() -> bool:
         return False
 
 
+def pc_mais_livre(entradas: list[str]) -> tuple[str, str]:
+    """("mac" ou "pc", nome do PC) pelo `pc onde render`, que pesa folga x velocidade de cada PC cadastrado. Antes o
+    motor só perguntava "Mac ou PC" e mandava sempre ao principal (MONOBLOCO), deixando a 3090 parada."""
+    r = subprocess.run([str(PONTE), "onde", "render", "--json", *sum((["--entrada", e] for e in entradas[:8]), [])],
+                       capture_output=True, text=True)
+    try:
+        d = json.loads(r.stdout)
+    except ValueError:
+        return ("pc" if re.match(r"\s*PC\b", r.stdout or "") else "mac"), ""
+    return ("pc" if d.get("onde") == "pc" else "mac"), (d.get("pc_nome") or "")
+
+
 def onde_rodar(pedido: str, entradas: list[str]) -> str:
     if pedido != "auto":
         return pedido
@@ -127,9 +218,7 @@ def onde_rodar(pedido: str, entradas: list[str]) -> str:
         return "pc"
     if not ponte_configurada():
         return "mac"
-    r = subprocess.run([str(PONTE), "onde", "render", *sum((["--entrada", e] for e in entradas[:8]), [])],
-                       capture_output=True, text=True)
-    return "pc" if re.match(r"\s*PC\b", r.stdout or "") else "mac"
+    return pc_mais_livre(entradas)[0]
 
 
 def drive_no_pc(reais: list[str]) -> set[str]:
@@ -234,15 +323,18 @@ def delegar_pc(arq_linha: Path, P: LN.Plano, args) -> int:
     cfg = json.loads(cfg_arq.read_text()) if cfg_arq.exists() else {}
     py = cfg.get("pc_python") or PY_PC
     pasta, linha_pc = preparar_pc(arq_linha, P)
-    r = subprocess.run([str(PONTE), "espelho", "sync", str(AQUI)], capture_output=True, text=True)
-    if r.returncode:
-        raise MotorErro(f"não deu para levar o motor ao PC: {(r.stdout + r.stderr)[-800:]}")
+    import divide
+    divide.levar_codigo(pasta)
     extra = f" --encoder {args.encoder}" + (f" --partes {args.partes}" if args.partes else "")
-    cmd = (f'$env:PYTHONUTF8=1; $env:MOTOR_PC_PY="{py}"; & "{py}" "{AQUI / "motor.py"}" render "{linha_pc}" '
+    amb = "".join(f'$env:{k}="{os.environ[k]}"; ' for k in ("MOTOR_FAIXA", "MOTOR_SO_AUDIO", "MOTOR_VIGIA") if os.environ.get(k))  # RELATO DO LIVRO (26/11): o vigia de 300 s matava partes longas no PC
+    cmd = (f'$env:PYTHONUTF8=1; $env:PYTHONDONTWRITEBYTECODE=1; $env:MOTOR_PC_PY="{py}"; '
+           f'$env:MOTOR_RENDER_FERRAMENTAS="{FERR}"; {amb}& "{py}" "{pasta / "motor" / "motor.py"}" render "{linha_pc}" '
            f"--onde pc{extra}")
-    print(f"motor: render no PC (pasta {pasta})", flush=True)
-    r = subprocess.run([str(PONTE), "roda", "--espelho", str(pasta), "--gpu", "--espera", "--nome", "motor-render",
-                        "--", cmd])
+    # o PC do pc onde render (a 5080 se parada, senão a 3090); MOTOR_PC fixa um ("monobloco", "presentebranco")
+    nome_pc = os.environ.get("MOTOR_PC") or pc_mais_livre([b.arq for b in P.brutos.values()])[1] or "monobloco"
+    print(f"motor: render no PC {nome_pc} (pasta {pasta})", flush=True)
+    r = subprocess.run([str(PONTE), "roda", "--pc", nome_pc, "--espelho", str(pasta), "--gpu", "--espera", "--nome",
+                        "motor-render", "--", cmd])
     if r.returncode:
         return r.returncode
     feito = pasta / "saida" / P.saida.name
@@ -253,7 +345,7 @@ def delegar_pc(arq_linha: Path, P: LN.Plano, args) -> int:
         shutil.move(str(f), str(P.saida.parent / f.name))
     print(f"motor: saída em {P.saida}", flush=True)
     # a cópia no PC do que foi pelo espelho (o que ainda não estava no Drive) não fica duplicando espaço lá
-    subprocess.run([str(PONTE), "espelho", "apaga", str(pasta), "--motivo", "render entregue"],
+    subprocess.run([str(PONTE), "espelho", "apaga", str(pasta), "--pc", nome_pc, "--motivo", "render entregue"],
                    capture_output=True, text=True)
     shutil.rmtree(pasta, ignore_errors=True)   # do lado do Mac são só links físicos e a linha
     return 0
@@ -318,6 +410,10 @@ def render(arq_linha: Path, args) -> int:
         return 3
     onde = onde_rodar(args.onde, [b.arq for b in P.brutos.values()])
     if onde == "pc" and maquina == "mac":
+        import divide
+        aptos = divide.planejar(P, pl, args)
+        if aptos:
+            return divide.render_dividido(arq_linha, P, pl, args, aptos, preparar_pc)
         return delegar_pc(arq_linha, P, args)
     enc, nota_enc = EN.escolher(P.codec, P.W, P.H, pl["fps"], P.bitrate, P.cor_saida, maquina, args.encoder)
     pl["saida_enc"] = enc
@@ -339,10 +435,23 @@ def render(arq_linha: Path, args) -> int:
         return 3
     if cmd_a:
         cmd_a, kw_a = encurtar(cmd_a, trab / "entradas")
+    # MOTOR_FAIXA="a:b" renderiza só os quadros [a, b) e sem áudio (render dividido entre máquinas);
+    # MOTOR_SO_AUDIO=1 faz só o áudio (com o loudness da linha inteira) num vídeo preto mínimo
+    faixa = os.environ.get("MOTOR_FAIXA")
+    so_audio = os.environ.get("MOTOR_SO_AUDIO") == "1"
+    if faixa:
+        cmd_a = None
     f_audio = ex.submit(rodar, cmd_a, **kw_a) if cmd_a else None
     ext = ".mov" if P.cont == "mov" else ".mp4"
     k = args.partes or (3 if maquina == "mac" else 2)
     pedacos = partes(pl, k)
+    if faixa:
+        fa, fb = (int(x) for x in faixa.split(":"))
+        n = max(1, k)
+        passo = (fb - fa) / n
+        pedacos = [(fa + round(i * passo), fa + round((i + 1) * passo)) for i in range(n)]
+    if so_audio:
+        pedacos = []
     arqs = [trab / f"parte_{i:02d}{ext}" for i in range(len(pedacos))]
     if maquina == "mac":
         exe = motor_mac()
@@ -351,11 +460,16 @@ def render(arq_linha: Path, args) -> int:
     else:
         cmds = [[python_pc(), str(AQUI / "pc" / "motor_pc.py"), str(arq_plano), "--de", str(a), "--ate", str(b),
                  "--saida", str(x)] for (a, b), x in zip(pedacos, arqs)]
-    with ThreadPoolExecutor(len(cmds)) as ex2:
-        logs = list(ex2.map(lambda c: rodar(c).stdout.strip(), cmds))
+    logs = []
+    if cmds:
+        with ThreadPoolExecutor(len(cmds)) as ex2:
+            logs = list(ex2.map(lambda cx: rodar_parte(*cx), zip(cmds, arqs)))
     t_img = time.time() - t0
     video = trab / f"imagem{ext}"
-    if len(arqs) == 1:
+    if so_audio:
+        rodar(["ffmpeg", "-v", "error", "-y", "-nostdin", "-f", "lavfi", "-i", f"color=c=black:s=64x36:r=24000/1001:d={P.total:.6f}",
+               "-c:v", "libx264", "-preset", "ultrafast", str(video)])
+    elif len(arqs) == 1:
         video = arqs[0]
     else:
         lista = trab / "partes.txt"
@@ -382,11 +496,13 @@ def render(arq_linha: Path, args) -> int:
         mux += ["-movflags", "+faststart"]
     if P.codec in ("hevc", "hevc10"):
         mux += ["-tag:v", "hvc1"]
-    rodar(mux + ["-t", f"{P.total:.6f}", str(P.saida)])
+    if P.codec in ("hevc", "hevc10") and so_audio:
+        mux = [x for x in mux if x not in ("-tag:v", "hvc1")]
+    rodar(mux + ([] if faixa else ["-t", f"{P.total:.6f}"]) + [str(P.saida)])
     r = subprocess.run(["ffprobe", "-v", "error", "-count_packets", "-select_streams", "v:0", "-show_entries",
                         "stream=nb_read_packets", "-of", "csv=p=0", str(P.saida)], capture_output=True, text=True)
     nq = r.stdout.strip()
-    if nq.isdigit() and int(nq) != pl["quadros"]:
+    if nq.isdigit() and int(nq) != pl["quadros"] and not (faixa or so_audio):
         P.avisos.append(f"o vídeo saiu com {nq} quadros; a linha pede {pl['quadros']}")
     P.notas += notas_a
     P.notas.append(f"render em {maquina.upper()}: {pl['quadros']} quadros em {len(pedacos)} parte(s), imagem "

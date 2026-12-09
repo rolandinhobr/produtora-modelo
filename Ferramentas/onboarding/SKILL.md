@@ -45,6 +45,15 @@ Só no repositório-modelo. Uma pergunta por vez, depois das boas-vindas e antes
    `Ferramentas/atualizar-modelo/atualizar_modelo.py conectar "<URL>"` e depois `... fechar`. Se falhar por permissão,
    diga que é preciso ser colaborador do repositório-modelo e siga: o onboarding não depende disso.
 
+## 1c. Instalação leve
+
+Só no repositório-modelo. Se a pessoa disse "instalação leve" ou "leve" (na mensagem que abriu a sessão ou em
+`/onboarding leve`), siga `<raiz>/INSTALACAO-LEVE.md` em vez dos passos 3 e 4 normais: só a área **Projetos** (mais
+`_modelos/`, `Ferramentas/` e `.claude/`), as outras áreas saem da cópia (`git rm -r` e um commit; fora de Git,
+movidas para `.ferramentas/areas-desligadas/`), o Mapa do `CLAUDE.md` e o `Ferramentas/areas.tsv` ficam só com
+Projetos, nenhuma sessão por área é aberta e `.ferramentas/modo-leve` é gravado. Os passos 1, 1b, 2 e 5 valem como estão.
+Na dúvida entre completa e leve, pergunte com o AskUserQuestion: "Completa (todas as áreas) ou leve (só Projetos)?".
+
 ## 2. Onde a produtora mora
 
 Pergunte com o AskUserQuestion: **"Instalo a produtora aqui mesmo ou em outro endereço?"**, mostrando o caminho

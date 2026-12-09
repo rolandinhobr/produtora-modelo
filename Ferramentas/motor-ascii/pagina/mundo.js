@@ -1,12 +1,15 @@
 // Mundo-diorama: terreno por semente, rio, trilhas, pontes, vegetação, arraial, exércitos, inscrições e câmera.
 // Tudo depende só da semente e do tempo t (segundos): o quadro N sai sempre igual.
 import * as THREE from 'three';
+import { comHash } from './hash.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { TEMAS } from './temas.js';
 import { construirBatalha } from './batalha.js';
 import { Elenco, vestir } from './boneco.js';
 import { construirObjetos } from './objetos.js';
+import { construirFormacoes } from './formacoes.js';
+import { construirCidade } from './cidade.js';
 
 // Material padrão: PBR fosco, faces chapadas (low-poly), recebe a luz do céu (environment).
 const matPadrao = (o = {}) => new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, ...o });
@@ -132,6 +135,10 @@ function especie(tipo, r) {
     }
     case 'tufo': return { partes: [{ geo: juntar([caixa(0.12, 0.45, 0.12, 0, 0.22, 0, B, 0.3), caixa(0.12, 0.35, 0.12, 0.15, 0.17, 0.08, B, 0.9), caixa(0.12, 0.4, 0.12, -0.12, 0.2, 0.1, B)]), cores: true }], raio: 0.2 };
     case 'pedra': return { partes: [{ geo: bolha(0.5, 0, 0.18, 0, B, 0.6), cores: true }], raio: 0.5 };
+    // centeio alto de Waterloo: touceira de hastes que passa da cintura de um homem
+    case 'centeio': return { partes: [{ geo: juntar([caixa(0.05, 1.1, 0.05, 0, 0.55, 0, B, 0.1), caixa(0.05, 1.0, 0.05, 0.14, 0.5, 0.06, B, 0.18), caixa(0.05, 1.05, 0.05, -0.12, 0.52, 0.1, B, -0.12), caixa(0.05, 0.95, 0.05, 0.03, 0.48, -0.14, B, 0.08), caixa(0.09, 0.2, 0.09, 0, 1.12, 0, B, 0.1)]), cores: true }], raio: 0.22 };
+    // ichu: capim duro da puna, em touceira redonda
+    case 'ichu': return { partes: [{ geo: juntar(Array.from({ length: 7 }, (_, i) => { const a = (i / 7) * 6.283; return caixa(0.07, 0.6, 0.07, Math.cos(a) * 0.13, 0.3, Math.sin(a) * 0.13, B, Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35); })), cores: true }], raio: 0.25 };
     case 'mandacaru': {
       // candelabro: tronco curto e grosso, braços que saem em volta e sobem retos
       const g = [...coluna(r, 0, 0, 0, 0.5, 0.8 + 0.5 * r())], n = 4 + Math.floor(r() * 4);
@@ -248,11 +255,42 @@ export async function construirMundo(cena, renderer) {
 
   // --- relevo ---
   const morros = M.morros || [];
+  const suave01 = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  // {irregular: true}: a borda do terraço ondula, em vez do disco perfeito
+  const distTerraco = (tc, x, z) => { const dx = x - tc.pos[0], dz = z - tc.pos[1], d = Math.hypot(dx, dz) / tc.raio; if (!tc.irregular) return d; const a = Math.atan2(dz, dx); return d * (1 + 0.16 * Math.sin(a * 3 + tc.pos[0]) + 0.11 * Math.sin(a * 7 + tc.pos[1]) + 0.06 * Math.sin(a * 13)); };
+  // mundo.gradeRelevo (true ou o passo em metros): a soma dos morros vem de uma grade, para serra de centenas de morros nascer em 1 s e não em 12. Só para cena nova: o chão muda alguns centímetros
+  let gradeM = null, morrosFora = morros;
+  const lerGrade = (x, z) => { const { G, n, p } = gradeM, u = Math.max(0, Math.min(n - 1.001, (x + S / 2) / p + 1)), v = Math.max(0, Math.min(n - 1.001, (z + S / 2) / p + 1)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, q = j * n + i; return (G[q] * (1 - a) + G[q + 1] * a) * (1 - b) + (G[q + n] * (1 - a) + G[q + n + 1] * a) * b; };
   const altura = (x, z) => {
     let h = (ruido(x * 0.025 + 50, z * 0.025 + 50) - 0.5) * 2 * tema.relevo;
-    for (const m of morros) {
+    if (gradeM) h += lerGrade(x, z);
+    for (const m of morrosFora) {
+      if (m.perfil === 'cone') {     // cerro isolado: cone de encosta reta, topo arredondado e sulcos descendo do cume
+        const dx = x - m.pos[0], dz = z - m.pos[1], d = Math.hypot(dx, dz) / m.raio; if (d >= 1) continue;
+        const a = Math.atan2(dz, dx), sulco = 1 + suave01(d / 0.35) * (0.022 * Math.sin(a * 11 + d * 4) + 0.014 * Math.sin(a * 29 - d * 7)), pe = suave01((1 - d) / 0.2), q = Math.sqrt(d * d + 0.016);
+        h += (m.altura * Math.pow(Math.max(0, 1 - q), m.expoente ?? 1.05) * pe * sulco) / (1 - Math.sqrt(0.016)); continue;
+      }
       const d2 = ((x - m.pos[0]) ** 2 + (z - m.pos[1]) ** 2) / (m.raio * m.raio);
       h += m.altura * Math.exp(-d2 * 2.2);
+    }
+    // vale fundo: paredões dos dois lados do caminho, estrada estreita no fundo. {pontos, largura, altura, rampa, plato}
+    for (const vl of M.vales || []) {
+      let d = 1e9; const P = vl.pontos;
+      for (let i = 0; i < P.length - 1; i++) { const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = bx - ax, dz = bz - az, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); d = Math.min(d, Math.hypot(x - ax - dx * u, z - az - dz * u)); }
+      const w = (vl.largura ?? 8) / 2, ra = vl.rampa ?? 5, pl = vl.plato ?? 40, rug = 1 + 0.08 * Math.sin(x * 0.045 + z * 0.03) + 0.05 * Math.sin(x * 0.11 - z * 0.07);
+      h += (vl.altura ?? 34) * rug * suave01((d - w) / ra) * (1 - suave01((d - w - ra - pl) / (pl * 2)));
+    }
+    // terraços (andenes): dentro do raio a encosta vira degraus de altura `passo`
+    for (const tc of M.terracos || []) {
+      const dT = distTerraco(tc, x, z); if (dT >= 1) continue;
+      const pa = tc.passo ?? 1.1, deg = Math.round(h / pa) * pa + Math.max(-0.5, Math.min(0.5, (h / pa - Math.round(h / pa)) * 6)) * pa * 0.5;
+      h += (deg - h) * suave01((1 - dT) / 0.25);
+    }
+    // ladeira: a faixa em volta da rua assenta numa rampa, sem inclinação de lado. {pontos: [[x, z, y], ...], banda, suave}
+    for (const la of M.ladeiras || []) {
+      let d = 1e9, yl = 0; const P = la.pontos;
+      for (let i = 0; i < P.length - 1; i++) { const [ax, az, ay] = P[i], [bx, bz, by] = P[i + 1], dx = bx - ax, dz = bz - az, u = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))), q = Math.hypot(x - ax - dx * u, z - az - dz * u); if (q < d) { d = q; yl = ay + (by - ay) * u; } }
+      const k = 1 - suave01((d - (la.banda ?? 22)) / (la.suave ?? 16)); if (k > 0) h += (yl - h) * k;
     }
     if (rio) {
       const d = dRio.em(x, z), w = larguraRio / 2;
@@ -261,6 +299,12 @@ export async function construirMundo(cena, renderer) {
     }
     return h;
   };
+  if (M.gradeRelevo) {
+    const p = M.gradeRelevo === true ? 1 : M.gradeRelevo, n = Math.ceil(S / p) + 3, G = new Float32Array(n * n);
+    for (const m of morros) { if (m.perfil) continue; const R = m.raio * 2.2, i0 = Math.max(0, Math.floor((m.pos[0] - R + S / 2) / p + 1)), i1 = Math.min(n - 1, Math.ceil((m.pos[0] + R + S / 2) / p + 1)), j0 = Math.max(0, Math.floor((m.pos[1] - R + S / 2) / p + 1)), j1 = Math.min(n - 1, Math.ceil((m.pos[1] + R + S / 2) / p + 1)), k = 2.2 / (m.raio * m.raio);
+      for (let j = j0; j <= j1; j++) { const dz = (j - 1) * p - S / 2 - m.pos[1]; for (let i = i0; i <= i1; i++) { const dx = (i - 1) * p - S / 2 - m.pos[0]; G[j * n + i] += m.altura * Math.exp(-(dx * dx + dz * dz) * k); } } }
+    gradeM = { G, n, p }; morrosFora = morros.filter((m) => m.perfil);
+  }
   const nivelAgua = -0.45;
 
   // --- inscrições no chão (desenhadas na textura do terreno) e áreas reservadas ---
@@ -268,9 +312,11 @@ export async function construirMundo(cena, renderer) {
   // o campo de batalha fica limpo (e cabe a massa de soldados)
   if (cena.batalha) reservas.push({ x: cena.batalha.centro[0], z: cena.batalha.centro[1], rx: cena.batalha.limpo?.[0] ?? 36, rz: cena.batalha.limpo?.[1] ?? 28 });
   for (const cl of M.clareiras || []) reservas.push({ x: cl.pos[0], z: cl.pos[1], rx: cl.rx ?? cl.raio, rz: cl.rz ?? cl.raio });
+  // a rua não tem capim nem pedra solta: a faixa da ladeira fica limpa
+  for (const la of M.ladeiras || []) for (let i = 0; i < la.pontos.length - 1; i++) { const [ax, az] = la.pontos[i], [bx, bz] = la.pontos[i + 1], w = la.banda ?? 22, n = Math.ceil(Math.hypot(bx - ax, bz - az) / w); for (let k = 0; k <= n; k++) reservas.push({ x: ax + (bx - ax) * k / n, z: az + (bz - az) * k / n, rx: w, rz: w }); }
   const inscricoes = cena.inscricoes || [];
   for (const ins of inscricoes) {
-    if (ins.tipo === 'chao' || ins.tipo === 'relevo') reservas.push({ x: ins.pos[0], z: ins.pos[1], rx: ins.largura * 0.62, rz: ins.largura * 0.42 });
+    if (ins.tipo === 'chao' || ins.tipo === 'relevo') reservas.push({ x: ins.pos[0], z: ins.pos[1], rx: ins.largura * 0.62, rz: ins.forma ? ins.largura * (ins.proporcao ?? 0.64) * 0.62 : ins.largura * 0.42 });
     if (ins.tipo === 'placa') reservas.push({ x: ins.pos[0], z: ins.pos[1], rx: (ins.largura || 10) * 0.7, rz: (ins.largura || 10) * 0.5 });
   }
   const arraial = M.arraial;
@@ -279,6 +325,10 @@ export async function construirMundo(cena, renderer) {
   for (const b of cena.barracas || []) { const c = b.colunas ?? 6, e = b.escala ?? 1.2; for (let i = 0; i < (b.n ?? 1); i++) obst.push({ x: b.pos[0] + (i % c) * (b.espaco ?? 3), z: b.pos[1] + Math.floor(i / c) * (b.espaco ?? 3) * 1.2, hx: 1.05 * e, hz: 1.65 * e, ry: THREE.MathUtils.degToRad(b.rot ?? 0) }); }
   for (const ig of cena.igrejas || []) { const e = ig.escala ?? 1.5; obst.push({ x: ig.pos[0], z: ig.pos[1], hx: 3.7 * e, hz: 5.6 * e, dz: -0.6 * e, ry: THREE.MathUtils.degToRad(ig.rot ?? 0) }); }
   for (const ca of cena.casas || []) { const e = ca.escala ?? 2.2; obst.push({ x: ca.pos[0], z: ca.pos[1], hx: 1.05 * e, hz: 0.95 * e, ry: THREE.MathUtils.degToRad(ca.rot ?? 0) }); }
+  const bloco = (x, z, hx, hz, rot = 0) => { const ry = THREE.MathUtils.degToRad(rot), c = Math.abs(Math.cos(ry)), s = Math.abs(Math.sin(ry)); obst.push({ x, z, hx, hz, ry }); reservas.push({ x, z, rx: c * hx + s * hz, rz: s * hx + c * hz }); };
+  for (const k of cena.kallankas || []) bloco(k.pos[0], k.pos[1], (k.comp ?? 26) / 2 + 0.6, (k.larg ?? 6) / 2 + 0.6, k.rot);
+  for (const u of cena.ushnus || []) bloco(u.pos[0], u.pos[1], (u.lado ?? 9) / 2 + 0.3, (u.lado ?? 9) / 2 + 0.3, u.rot);
+  for (const q of cena.quadrados || []) { const h = ((q.porLado ?? 14) - 1) * (q.espaco ?? 0.62) / 2 + (q.fileiras ?? 3) * (q.espaco ?? 0.62); bloco(q.centro[0], q.centro[1], h, h, q.rot); }
   const ocupado = (x, z, f = 0) => {
     for (const o of obst) {
       const ddx = x - o.x, ddz = z - o.z; if (Math.abs(ddx) > o.hx + o.hz + f + 1 || Math.abs(ddz) > o.hx + o.hz + f + 1) continue;
@@ -302,6 +352,17 @@ export async function construirMundo(cena, renderer) {
   const g = cv.getContext('2d');
   const W2C = (x, z) => [(x + S / 2) * px, (z + S / 2) * px];
   g.fillStyle = tema.chao; g.fillRect(0, 0, N, N);
+  const camadasDeAltura = () => {
+    // neve e rocha pela altura do terreno: a cordilheira ganha pico branco sem textura própria
+    for (const ca of tema.alturas || []) {
+      const p = ca.passo ?? 1.5; g.fillStyle = ca.cor;
+      for (let zz = -S / 2; zz < S / 2; zz += p) for (let xx = -S / 2; xx < S / 2; xx += p) {
+        const a = suave01((altura(xx, zz) + Math.sin(xx * 0.31 + zz * 0.17) * (ca.borda ?? 3) - ca.de) / Math.max(0.01, (ca.ate ?? ca.de + 4) - ca.de)); if (a <= 0.01) continue;
+        const [cx, cz] = W2C(xx, zz); g.globalAlpha = a; g.fillRect(cx, cz, p * px + 1, p * px + 1);
+      }
+      g.globalAlpha = 1;
+    }
+  };
   for (let i = 0; i < 9000; i++) {
     const [cx, cz] = W2C(entre(r, -S / 2, S / 2), entre(r, -S / 2, S / 2));
     const ra0 = entre(r, 0.6, 5), al = entre(r, 0.12, 0.35) * (tema.graoChao ? Math.min(1, Math.max(0, (ra0 - 1.2) / 2)) : 1), cor = escolhe(r, tema.manchas), ra = ra0 * px, rb = entre(r, 0.5, 3.5) * px, an = r() * Math.PI;
@@ -350,6 +411,8 @@ export async function construirMundo(cena, renderer) {
   };
   if (rio) { tracar(rioPts, larguraRio + margem * 2 + 1.5, tema.margem, 0.5); tracar(rioPts, larguraRio + margem * 2, tema.margem); tracar(rioPts, larguraRio + 0.6, tema.leito); }
   for (const t of trilhas) { tracar(t.pts, t.largura + 1.6, tema.trilha, 0.35); tracar(t.pts, t.largura, tema.trilha, 0.9); }
+  // o chão debaixo da ladeira é de pedra: o verde não aparece entre um degrau e outro
+  for (const la of M.ladeiras || []) tracar(la.pontos.map(([x, z]) => ({ x, z })), la.largura ?? 12, la.cor || '#5e5448');
   // pedrinhas na trilha
   for (const t of trilhas) for (let i = 0; i < t.pts.length; i += 2) {
     const p = t.pts[i]; const [a, b] = W2C(p.x + entre(r, -1, 1) * t.largura / 2, p.z + entre(r, -1, 1) * t.largura / 2);
@@ -357,7 +420,49 @@ export async function construirMundo(cena, renderer) {
   }
   g.globalAlpha = 1;
   // relevo que surge não vai pintado no chão: as letras nascem junto com ele (senão o número aparece antes de ser dito)
-  for (const ins of inscricoes.filter((i) => i.tipo === 'chao' || (i.tipo === 'relevo' && !i.surge))) desenharInscricao(g, ins, W2C, px, tema);
+  if (tema.alturas) camadasDeAltura();
+  // cerro pintado pelo terreno: tons em faixas descendo do cume, sem sorteio (não mexe no resto da cena)
+  for (const m of morros) if (m.cor) {
+    const R = m.raio, p = 0.8, tons = m.tons || [m.cor];
+    for (let zz = m.pos[1] - R; zz < m.pos[1] + R; zz += p) for (let xx = m.pos[0] - R; xx < m.pos[0] + R; xx += p) {
+      const dx = xx - m.pos[0], dz = zz - m.pos[1], d = Math.hypot(dx, dz) / R; if (d >= 1) continue;
+      const a = Math.atan2(dz, dx), n = Math.sin(a * 17 + Math.sin(a * 5) * 2 + d * 2) * 0.45 + Math.sin(a * 43 - d * 3) * 0.3 + Math.sin(a * 101 + d * 6) * 0.25, i = Math.floor((n * 0.5 + 0.5) * tons.length * 0.999);
+      const [cx, cz] = W2C(xx, zz); g.globalAlpha = 1 - suave01((d - 0.72) / 0.28); g.fillStyle = tons[Math.max(0, Math.min(tons.length - 1, i))]; g.fillRect(cx, cz, p * px + 1, p * px + 1);
+    }
+    g.globalAlpha = 1;
+  }
+  // terraços vistos de longe: cada degrau com muro de pedra e o patamar verde, pintados na textura
+  for (const tc of M.terracos || []) {
+    const pa = tc.passo ?? 1.1, p = 0.3;
+    const alc = tc.raio * (tc.irregular ? 1.5 : 1);    // a borda ondulada passa do raio
+    for (let zz = tc.pos[1] - alc; zz < tc.pos[1] + alc; zz += p) for (let xx = tc.pos[0] - alc; xx < tc.pos[0] + alc; xx += p) {
+      const dT = distTerraco(tc, xx, zz); if (tc.irregular ? dT > 0.92 : Math.hypot(xx - tc.pos[0], zz - tc.pos[1]) > tc.raio * 0.92) continue;
+      const a = altura(xx, zz), b = Math.max(altura(xx + p, zz), altura(xx, zz + p), altura(xx - p, zz), altura(xx, zz - p));
+      g.fillStyle = b - a > pa * 0.24 ? (tc.muro || '#6e6456') : (tc.verde || '#6f8240'); if (tc.irregular) g.globalAlpha = Math.min(1, (0.92 - dT) / 0.14) * (tc.alfa ?? 0.85); const [cx, cz] = W2C(xx, zz); g.fillRect(cx, cz, p * px + 1, p * px + 1);
+    }
+    g.globalAlpha = 1;
+  }
+  // cor por inclinação: rocha nua onde é íngreme, capim onde é plano. tema.inclinacao [{de, ate, cor, alfa, passo}], em metro por metro
+  // as duas passagens leem o terreno uma vez só, numa grade
+  const gradesH = new Map(), gradeH = (p0) => { const n = Math.max(2, Math.round(S / p0)), p = S / n; if (gradesH.has(n)) return gradesH.get(n); const H = new Float32Array(n * n); let topo = -1e9; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const h = altura(-S / 2 + (i + 0.5) * p, -S / 2 + (j + 0.5) * p); H[j * n + i] = h; if (h > topo) topo = h; } const o = { n, H, topo, p }; gradesH.set(n, o); return o; };
+  for (const ic of tema.inclinacao || []) {
+    const { n, H, p } = gradeH(ic.passo ?? 2), cvI = document.createElement('canvas'); cvI.width = cvI.height = n; const gi = cvI.getContext('2d'), im = gi.createImageData(n, n), c0 = new THREE.Color(ic.cor).convertLinearToSRGB();
+    for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) {
+      const q = j * n + i, a = suave01((Math.hypot(H[q + 1] - H[q - 1], H[q + n] - H[q - n]) / (2 * p) - ic.de) / Math.max(0.01, (ic.ate ?? ic.de + 0.15) - ic.de)), w = q * 4;
+      im.data[w] = 255 * c0.r; im.data[w + 1] = 255 * c0.g; im.data[w + 2] = 255 * c0.b; im.data[w + 3] = 255 * a * (ic.alfa ?? 1);
+    }
+    gi.putImageData(im, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(cvI, 0, 0, N, N);
+  }
+  // sombra de relevo: marcha de raio pelo terreno na direção do sol, assada na textura do chão. A serra faz sombra no vale sem tocar no mapa de sombra.
+  // tema.sombraRelevo: true ou {passo, forca, macio, cor}. O sol é o da cena: se ele andar, esta sombra não anda
+  if (tema.sombraRelevo) {
+    const o = tema.sombraRelevo === true ? {} : tema.sombraRelevo, { n, H, topo, p } = gradeH(o.passo ?? 2), su = new THREE.Vector3(...(cena.sol || [-0.6, 0.5, 0.5])).normalize(), L = Math.hypot(su.x, su.z) || 1, tg = su.y / L, dx = su.x / L, dz = su.z / L, macio = o.macio ?? 0.05, forca = o.forca ?? 0.55;
+    const cvS = document.createElement('canvas'); cvS.width = cvS.height = n; const gs = cvS.getContext('2d'), im = gs.createImageData(n, n), c0 = new THREE.Color(o.cor || '#4a3f70').convertLinearToSRGB();
+    const lum = (i, j) => { const h0 = H[j * n + i]; let k = 1; for (let d = p; ; d += p * (1 + d / 90)) { const y = h0 + 0.4 + d * tg; if (y > topo) break; const fu = i + (dx * d) / p, fv = j + (dz * d) / p, u = Math.floor(fu), v = Math.floor(fv); if (u < 0 || v < 0 || u >= n - 1 || v >= n - 1) break; const a = fu - u, b = fv - v, q = v * n + u, hh = (H[q] * (1 - a) + H[q + 1] * a) * (1 - b) + (H[q + n] * (1 - a) + H[q + n + 1] * a) * b; k = Math.min(k, (y - hh) / (d * macio)); if (k <= 0) return 0; } return Math.min(1, k); };
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const s = (1 - lum(i, j)) * forca, q = (j * n + i) * 4; im.data[q] = 255 * (1 - s + s * c0.r); im.data[q + 1] = 255 * (1 - s + s * c0.g); im.data[q + 2] = 255 * (1 - s + s * c0.b); im.data[q + 3] = 255; }
+    gs.putImageData(im, 0, 0); g.save(); g.globalCompositeOperation = 'multiply'; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(cvS, 0, 0, N, N); g.restore();
+  }
+  for (const ins of inscricoes.filter((i) => i.tipo === 'chao' || (i.tipo === 'relevo' && !i.surge && !i.afunda))) desenharInscricao(g, ins, W2C, px, tema);
   // chão queimado: pintado na textura do chão (uma placa por cima fazia a oclusão e a sombra desenharem a borda reta dela)
   for (const qd of cena.queimados || []) { const [cq, zq] = W2C(qd.pos[0], qd.pos[1]), rq = qd.raio * px, gq = g.createRadialGradient(cq, zq, rq * 0.08, cq, zq, rq); gq.addColorStop(0, 'rgba(24,16,10,0.8)'); gq.addColorStop(0.6, 'rgba(38,26,16,0.5)'); gq.addColorStop(1, 'rgba(60,44,28,0)'); g.fillStyle = gq; g.fillRect(cq - rq, zq - rq, rq * 2, rq * 2); }
   const texChao = new THREE.CanvasTexture(cv);
@@ -377,7 +482,7 @@ export async function construirMundo(cena, renderer) {
 
   // --- texto em relevo: um retalho denso do terreno com as letras levantadas (ou cavadas), pintado pela própria textura do chão ---
   for (const ins of inscricoes.filter((i) => i.tipo === 'relevo')) {
-    const W = ins.largura * 1.14, D = ins.profundo ?? ins.largura * (ins.sub ? 0.72 : 0.5), dens = ins.densidade ?? 6;
+    const W = ins.largura * 1.14, D = ins.profundo ?? (ins.forma ? ins.largura * (ins.proporcao ?? 0.64) * 1.14 : ins.largura * (ins.sub ? 0.72 : 0.5)), dens = ins.densidade ?? 6;
     const nx = Math.min(700, Math.round(W * dens)), ny = Math.min(500, Math.round(D * dens));
     // máscara: as mesmas letras da pintura, em branco; o desfoque faz o chanfro
     const mw = nx * 2, mh = ny * 2, kx = mw / W, cvM = document.createElement('canvas'); cvM.width = mw; cvM.height = mh;
@@ -403,7 +508,30 @@ export async function construirMundo(cena, renderer) {
     const me = new THREE.Mesh(geo, matPadrao({ map: texChao, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
     me.receiveShadow = me.castShadow = true; me.frustumCulled = false; me.userData.classe = 2; scene.add(me);
     // surgir: as letras sobem da terra no tempo pedido, e a tinta delas aparece junto (camada própria, por cima do chão)
-    if (ins.surge) {
+    if (ins.afunda || ins.surge?.letras) {
+      // letra a letra: cada letra sobe e afunda na sua vez, com a tinta junto. {surge: {t, dur, letras: true}, afunda: {t, dur, letras: false}}
+      const cvL = document.createElement('canvas'); cvL.width = mw; cvL.height = mh; const gl = cvL.getContext('2d');
+      desenharInscricao(gl, { ...ins, pos: [W / 2, D / 2], rot: 0 }, (x, z) => [x * kx, z * kx], kx, tema);
+      const texL = new THREE.CanvasTexture(cvL); texL.colorSpace = THREE.SRGBColorSpace; texL.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      const geoL = new THREE.BufferGeometry(); geoL.setIndex(geo.index); geoL.setAttribute('position', p); geoL.setAttribute('normal', geo.attributes.normal);
+      const uvL = new Float32Array(n * 2), cores = new Float32Array(n * 4).fill(1); for (let i = 0; i < n; i++) { const a0 = uvA[i * 2], b0 = uvA[i * 2 + 1]; uvL[i * 2] = a0 / W + 0.5; uvL[i * 2 + 1] = 0.5 - b0 / D; }
+      geoL.setAttribute('uv', new THREE.BufferAttribute(uvL, 2)); geoL.setAttribute('color', new THREE.BufferAttribute(cores, 4));
+      const meL = new THREE.Mesh(geoL, matPadrao({ map: texL, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); meL.receiveShadow = true; meL.frustumCulled = false; meL.userData.classe = 2; scene.add(meL);
+      // onde termina cada letra, na largura do retalho
+      const texto = (ins.texto || '').normalize('NFC'), letras = [...texto], med = document.createElement('canvas').getContext('2d'), fnt = ins.fonte || 'Georgia, "Times New Roman", serif'; med.font = `900 100px ${fnt}`;
+      // mede o prefixo, não a letra solta: o kerning do texto desenhado entra na conta. Espaço e ponto não gastam vez
+      const tot = med.measureText(texto).width || 1, cortes = letras.map((_, k) => (med.measureText(letras.slice(0, k + 1).join('')).width / tot - 0.5) * ins.largura); let nv = 0; const ordem = letras.map((l) => (/[\p{L}\p{N}]/u.test(l) ? nv++ : Math.max(0, nv - 1)));
+      const qual = new Uint16Array(n); for (let i = 0; i < n; i++) { const a = uvA[i * 2]; let k = 0; while (k < cortes.length - 1 && a > cortes[k]) k++; qual[i] = k; }
+      const N = Math.max(1, letras.length), V = Math.max(1, nv), sobe = new Float32Array(N), su = ins.surge, af = ins.afunda, S0 = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+      const vez = (m, j, t, porLetra) => { const d = m.dur ?? 1.6; if (!porLetra || V < 2) return S0((t - m.t) / d); const u = d / (1 + (V - 1) * 0.45); return S0((t - m.t - (ordem[j] ?? 0) * u * 0.45) / u); };
+      let chave = null;
+      atualizadores.push((t) => {
+        let v = ''; for (let j = 0; j < N; j++) { sobe[j] = (su ? vez(su, j, t, su.letras === true) : 1) * (af ? 1 - vez(af, j, t, af.letras !== false) : 1); v += sobe[j] + ','; }
+        if (v === chave) return; chave = v; const liga = sobe.some((x) => x > 0.001); me.visible = meL.visible = liga; if (!liga) return;
+        for (let i = 0; i < n; i++) { const s = sobe[qual[i]]; p.setY(i, base[i] + alto[i] * s); cores[i * 4 + 3] = Math.min(1, s * 1.7); }
+        p.needsUpdate = true; geoL.attributes.color.needsUpdate = true; geo.computeVertexNormals();
+      });
+    } else if (ins.surge) {
       const cvL = document.createElement('canvas'); cvL.width = mw; cvL.height = mh; const gl = cvL.getContext('2d');
       desenharInscricao(gl, { ...ins, pos: [W / 2, D / 2], rot: 0 }, (x, z) => [x * kx, z * kx], kx, tema);
       const texL = new THREE.CanvasTexture(cvL); texL.colorSpace = THREE.SRGBColorSpace; texL.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -587,7 +715,7 @@ export async function construirMundo(cena, renderer) {
         const cores = parte.copa ? esp.copas : parte.cores ? esp.cores : parte.cor;
         const bal = parte.copa ? { base: 1.2, amp: 0.025 } : ['arbusto', 'tufo', 'garrancho'].includes(esp.tipo) ? { base: 0, amp: 0.05 } : 0;
         const imv = instancias(parte.geo, sub.map((o) => ({ x: o.x, y: o.y, z: o.z, s: o.s, ry: o.ry, cor: cores[Math.floor(o.k * cores.length) % cores.length] })), false, cena.oclusao ?? 0.45, bal);
-        imv.userData.classe = { mandacaru: 3, xiquexique: 3, arbusto: 4, tufo: 5, garrancho: 5, pedra: 6, arvoreBloco: parte.copa ? 4 : 7, umbuzeiro: parte.copa ? 4 : 7 }[esp.tipo] ?? 1;
+        imv.userData.classe = { centeio: 5, mandacaru: 3, xiquexique: 3, arbusto: 4, tufo: 5, garrancho: 5, pedra: 6, arvoreBloco: parte.copa ? 4 : 7, umbuzeiro: parte.copa ? 4 : 7 }[esp.tipo] ?? 1;
         scene.add(imv);
       }
     });
@@ -623,6 +751,8 @@ export async function construirMundo(cena, renderer) {
   };
   for (const pv of cena.povo || []) atualizadores.push(construirPovo(pv, livre, altura, scene, r, ocupado));
   construirObjetos(cena, { scene, altura, r, matPadrao, texBandeira, atualizadores });
+  construirFormacoes(cena, { scene, altura, matPadrao, atualizadores, ocupado });
+  construirCidade(cena, { scene, altura, matPadrao, atualizadores, ocupado });
   if (cena.batalha) atualizadores.push(construirBatalha({ duracao: cena.duracao, ...cena.batalha }, { scene, altura, r, matPadrao, texBandeira, ocupado }));
 
   // --- luz ---
@@ -660,7 +790,7 @@ export async function construirMundo(cena, renderer) {
       side: THREE.BackSide, depthWrite: false, fog: false,
       uniforms: { zen: { value: new THREE.Color(tema.ceuAlto) }, hor: { value: new THREE.Color(tema.nevoa) }, nuvem: { value: new THREE.Color(tema.nuvem || '#fff4e0') }, solC: { value: new THREE.Color(tema.sol) }, dirSol: { value: dirSol }, uT: tCeu, sem: { value: (cena.semente ?? 1) % 97 } },
       vertexShader: 'varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform vec3 zen, hor, nuvem, solC, dirSol; uniform float uT, sem; varying vec3 vD;
+      fragmentShader: comHash(`uniform vec3 zen, hor, nuvem, solC, dirSol; uniform float uT, sem; varying vec3 vD;
         float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
         float fbm(vec2 p){ float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * n(p); p = p * 2.03 + 17.0; a *= 0.5; } return v; }
@@ -673,7 +803,7 @@ export async function construirMundo(cena, renderer) {
           float sombra = smoothstep(0.54, 0.8, fbm(p + vec2(0.05, 0.03)));
           c = mix(c, mix(nuvem, nuvem * vec3(0.72, 0.72, 0.82), sombra), a);
           float s = max(dot(d, dirSol), 0.0); c += solC * (pow(s, 90.0) * 2.2 + pow(s, 7.0) * 0.16);
-          gl_FragColor = vec4(c, 1.0); }`,
+          gl_FragColor = vec4(c, 1.0); }`, cena),
     }));
     cupula.renderOrder = -10; cupula.frustumCulled = false; cupula.userData.classe = 0;
     scene.add(cupula);
@@ -899,6 +1029,13 @@ export async function construirMundo(cena, renderer) {
 function desenharInscricao(g, ins, W2C, px, tema) {
   const [cx, cz] = W2C(ins.pos[0], ins.pos[1]);
   g.save(); g.translate(cx, cz); g.rotate(THREE.MathUtils.degToRad(ins.rot || 0));
+  if (ins.forma) {       // forma no lugar de texto: {forma: 'losango', largura, proporcao, cor, borda, fundo}; fundo é o campo em volta, de borda macia
+    const a = (ins.largura * px) / 2, b = a * (ins.proporcao ?? 0.64);
+    if (ins.fundo && !ins._mascara) { g.save(); g.filter = `blur(${a * 0.05}px)`; g.fillStyle = ins.fundo; g.fillRect(-a * 1.04, -a * (ins.proporcao ?? 0.64) * 1.08, a * 2.08, a * (ins.proporcao ?? 0.64) * 2.16); g.restore(); }
+    g.beginPath(); g.moveTo(0, -b); g.lineTo(a, 0); g.lineTo(0, b); g.lineTo(-a, 0); g.closePath(); g.fillStyle = ins.cor || tema.inscricao; g.fill();
+    if (!ins._mascara && ins.borda) { g.strokeStyle = ins.borda; g.lineWidth = a * 0.012; g.stroke(); }
+    g.restore(); return;
+  }
   const fonte = ins.fonte || 'Georgia, "Times New Roman", serif';
   const larg = ins.largura * px;
   let tam = larg * 0.4;
@@ -1128,6 +1265,13 @@ function texBandeira(def) {
     // vermelha com a pomba branca
     g.fillStyle = '#8a3a2a'; g.fillRect(0, 0, 280, 192); g.strokeStyle = '#f2c94c'; g.lineWidth = 10; g.strokeRect(8, 8, 264, 176);
     g.fillStyle = '#fbf6e8'; g.beginPath(); g.ellipse(140, 100, 46, 20, 0.2, 0, 6.283); g.fill(); g.beginPath(); g.moveTo(132, 96); g.quadraticCurveTo(84, 30, 66, 48); g.quadraticCurveTo(90, 92, 120, 108); g.fill(); g.beginPath(); g.moveTo(150, 96); g.quadraticCurveTo(198, 30, 216, 48); g.quadraticCurveTo(192, 92, 162, 108); g.fill(); g.beginPath(); g.ellipse(100, 112, 16, 10, 0, 0, 6.283); g.fill();
+  } else if (def === '1804') {
+    // modelo de 1804: losango branco no meio, triângulos azuis e vermelhos nos cantos, coroa dourada em cada canto. Reconstrução
+    const W = 280, H = 192, canto = (x, y, cor) => { g.fillStyle = cor; g.beginPath(); g.moveTo(x, y); g.lineTo(140, y); g.lineTo(x, 96); g.fill(); };
+    g.fillStyle = '#f4f0e4'; g.fillRect(0, 0, W, H); canto(0, 0, '#23366e'); canto(W, 0, '#a7281f'); canto(0, H, '#a7281f'); canto(W, H, '#23366e');
+    g.strokeStyle = '#d8b040'; g.lineWidth = 5; for (const [x, y] of [[34, 28], [W - 34, 28], [34, H - 28], [W - 34, H - 28]]) { g.beginPath(); g.arc(x, y, 13, 0, 6.283); g.stroke(); }
+    g.strokeStyle = '#d8b040'; g.lineWidth = 6; g.strokeRect(3, 3, W - 6, H - 6);
+    g.fillStyle = '#1a1a20'; for (let i = 0; i < 3; i++) g.fillRect(90, 70 + i * 24, 100, 7);     // as linhas do lema, de longe só um traço; sem letra, para não entrar em tradução
   } else { g.fillStyle = def; g.fillRect(0, 0, 280, 192); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }

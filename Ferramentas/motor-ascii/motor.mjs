@@ -13,11 +13,22 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
-const RAIZ = path.resolve(AQUI, '../..');
+const RAIZ = process.env.MOTOR_RAIZ || path.resolve(AQUI, '../..');
 const FERR = path.join(RAIZ, '.ferramentas/motor-ascii');
 const require = createRequire(path.join(FERR, 'package.json'));
 const FFMPEG = process.env.MOTOR_FFMPEG || 'ffmpeg';
 const FFPROBE = process.env.MOTOR_FFPROBE || 'ffprobe';
+const WIN = process.platform === 'win32';
+// No PC, as cenas trazem caminhos do Mac: o clone da produtora tem o mesmo caminho, e a mídia de Projetos/ (atalhos no Mac) mora no NAS.
+const NAS_PC = '//<IP-DO-NAS>/NAS ROLANDINHO';
+function noPC(p) {
+  if (!WIN || typeof p !== 'string') return p;
+  p = p.normalize('NFC').replaceAll('\\', '/');
+  if (p.startsWith('/Volumes/NAS ROLANDINHO/')) return NAS_PC + p.slice('/Volumes/NAS ROLANDINHO'.length);
+  const m = p.match(/\/PRODUTORA ROLANDINHO\/Projetos\/(.+)$/), r = m && m[1];
+  if (r && /(^|\/)(trabalho|BRUTOS|ARTE|ROTEIRO|saida)(\/|$)/.test(r)) return `${NAS_PC}/PRODUTORA ROLANDINHO/${/(^|\/)trabalho(\/|$)/.test(r) ? 'BANCADA' : 'ACERVO'}/${r}`;
+  return p.startsWith('/Users/') ? 'C:' + p : p;
+}
 
 // ---------- argumentos ----------
 const [cmd, alvo, ...resto] = process.argv.slice(2);
@@ -38,8 +49,9 @@ function tamanhoDe(formato, altura = 1080) {
   return a >= b ? [Math.round((altura * a) / b / 2) * 2, altura] : [altura, Math.round((altura * b) / a / 2) * 2];
 }
 function encodeOpcoes(perfil) {
+  if (op.enc) return String(op.enc).split(/\s+/);   // opções de encode à mão (teste de codificador)
   try {
-    const j = JSON.parse(execFileSync(path.join(RAIZ, 'Ferramentas/gpu/gpu'), ['encode', perfil, '--json'], { encoding: 'utf8' }));
+    const j = JSON.parse(WIN ? execFileSync('python', [path.join(RAIZ, 'Ferramentas/gpu/gpu.py'), 'encode', perfil, '--json'], { encoding: 'utf8' }) : execFileSync(path.join(RAIZ, 'Ferramentas/gpu/gpu'), ['encode', perfil, '--json'], { encoding: 'utf8' }));
     if (j.codificador?.startsWith('lib')) console.error(`[motor] encode na CPU (${j.codificador}): o /gpu ainda não tem veredito para "${perfil}" nesta máquina.`);
     return j.opcoes;
   } catch (e) {
@@ -83,15 +95,17 @@ if (cmd === 'filtro') {
   cena.filtro = cena.filtro || {};
   if (op.celula) cena.filtro.celula = Number(op.celula);
   if (op['sem-ascii']) cena.filtro.ascii = false;
+  if (op.hash) cena.filtro.hash = op.hash;
   cena._medir = !!op.medir;
-  cena._tamanho = tamanhoDe(cena.formato, Number(op.altura || 1080));
+  cena._tamanho = tamanhoDe(cena.formato, op['4k'] ? 2160 : Number(op.altura || 1080));   // altura é o lado menor: 2160 dá 3840×2160 e 2160×3840
   // caminhos de mídia relativos à cena
-  for (const ins of cena.inscricoes || []) if (ins.imagem && !path.isAbsolute(ins.imagem)) ins.imagem = path.resolve(path.dirname(alvo), ins.imagem);
-  for (const sl of cena.salas || []) for (const k of ['imagem', 'profundidade', 'camadas']) if (sl[k] && !path.isAbsolute(sl[k])) sl[k] = path.resolve(path.dirname(alvo), sl[k]);
+  const abs = (q) => noPC(q.startsWith('/') ? q : path.resolve(path.dirname(alvo), q));
+  for (const ins of cena.inscricoes || []) if (ins.imagem) ins.imagem = abs(ins.imagem);
+  for (const sl of cena.salas || []) for (const k of ['imagem', 'profundidade', 'camadas']) if (sl[k]) sl[k] = abs(sl[k]);
   // imagens do livro (nas páginas do livro e das passagens)
   const imagensLivro = [];
   const blocosDe = (es) => (es || []).flatMap((e) => [...(e.esq?.blocos || []), ...(e.dir?.blocos || [])]).filter((b) => b.tipo === 'imagem');
-  for (const b of [...blocosDe(cena.livro?.espalhos), ...blocosDe(cena.abertura?.espalho ? [cena.abertura.espalho] : []), ...blocosDe(cena.abertura?.saida?.espalho ? [cena.abertura.saida.espalho] : [])]) { if (!path.isAbsolute(b.arquivo)) b.arquivo = path.resolve(path.dirname(alvo), b.arquivo); imagensLivro.push(b.arquivo); }
+  for (const b of [...blocosDe(cena.livro?.espalhos), ...blocosDe(cena.abertura?.espalho ? [cena.abertura.espalho] : []), ...blocosDe(cena.abertura?.saida?.espalho ? [cena.abertura.saida.espalho] : [])]) { b.arquivo = abs(b.arquivo); imagensLivro.push(b.arquivo); }
   cena._imagensLivro = imagensLivro;
   // foto cortada em camadas (camadas.py + preencher.py): fundo limpo, profundidade do chão e cartões
   for (const sl of cena.salas || []) if (sl.camadas) {
@@ -99,6 +113,8 @@ if (cmd === 'filtro') {
     sl._camadas = { fundo: path.join(sl.camadas, 'fundo.png'), chao: path.join(sl.camadas, 'chao_prof.png'),
       cartoes: c.cartoes.map((k) => ({ ...k, arquivo: path.join(sl.camadas, k.arquivo) })) };
   }
+  // Baskerville e Bradley Hand só existem no Mac: no PC o texto cairia em outra fonte, sem aviso. Cena do EP 01 fica no Mac; episódio novo usa cena.fontes
+  if (WIN && !cena.fontes && !op['fonte-livre'] && (cena.livro || cena.abertura || (cena.inscricoes || []).some((i) => !i.forma))) { console.error('[motor] esta cena usa fonte do macOS: renderize no Mac, ou use cena.fontes (kit do formato).'); process.exit(3); }
   total = Math.round(cena.duracao * cena.qps);
   if (op.quadro !== undefined) { de = Number(op.quadro); total = de + 1; }
   if (op.de !== undefined) de = Number(op.de);
@@ -141,7 +157,7 @@ function abrirSaida() {
 }
 
 // ---------- servidor local ----------
-const TIPOS = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json', '.bin': 'application/octet-stream', '.webp': 'image/webp' };
+const TIPOS = { '.ttf': 'font/ttf', '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json', '.bin': 'application/octet-stream', '.webp': 'image/webp' };
 function servir(res, arq) {
   if (!fs.existsSync(arq) || fs.statSync(arq).isDirectory()) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { 'Content-Type': TIPOS[path.extname(arq).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' });
@@ -156,6 +172,7 @@ const servidor = http.createServer(async (req, res) => {
     if (p === '/cena.json') { res.writeHead(200, { 'Content-Type': 'application/json' }); return res.end(JSON.stringify(cena)); }
     if (p.startsWith('/pagina/')) return servir(res, dentro(path.join(AQUI, 'pagina'), p.slice(8)));
     if (p.startsWith('/three/')) return servir(res, dentro(path.join(FERR, 'node_modules/three'), p.slice(7)));
+    if (p.startsWith('/fontes/')) return servir(res, dentro(path.join(AQUI, 'fontes'), p.slice(8)));
     if (p.startsWith('/assets/')) return servir(res, dentro(path.join(FERR, 'assets'), p.slice(8)));
     if (p === '/midia') { const m = u.searchParams.get('p'); if (!midiaPermitida.has(m)) { res.writeHead(403); return res.end(); } return servir(res, m); }
     if (p === '/entrada' && leitor) {
@@ -191,13 +208,15 @@ if (cmd === 'ver') {
   })();
   const nav = await puppeteer.launch({
     executablePath: chrome, headless: 'shell',
-    args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-webgl', '--disable-gpu-sandbox', `--window-size=${W},${H}`, '--disable-background-timer-throttling', '--disable-renderer-backgrounding'],
+    args: [WIN ? '--use-angle=d3d11' : '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--enable-webgl', '--disable-gpu-sandbox', `--window-size=${W},${H}`, '--disable-background-timer-throttling', '--disable-renderer-backgrounding'],
     defaultViewport: { width: W, height: H },
     protocolTimeout: 600000,
   });
   const pag = await nav.newPage();
   pag.on('console', (m) => { if (['error', 'warn'].includes(m.type())) console.error('[página]', m.text()); });
   pag.on('pageerror', (e) => console.error('[página]', e.message));
+  // sem sorteio do relógio: o ruído do GTAO (three) usa Math.random, e cada execução saía com pixels diferentes
+  await pag.evaluateOnNewDocument(() => { let s = 1897; window.__sementeFixa = () => { s = 1897; }; Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; });
   await pag.goto(URLBASE + '/', { waitUntil: 'load' });
   await pag.waitForFunction('window.motor && window.motor.pronto', { timeout: 300000 });
   const gpu = await pag.evaluate('window.motor.gpu');

@@ -49,13 +49,14 @@ export function construirBatalha(b, { scene, altura, r, matPadrao, texBandeira, 
       const x0 = cx - sinal * dx * prof + px * lat, z0 = cz - sinal * dz * prof + pz * lat;
       if (!livreAqui(x0, z0)) continue;      // ninguém em pé dentro de casa, barraca ou igreja
       const papel = f < def.melee ? 'espada' : (def.arqueiros && f >= fil - def.arqueiros) ? 'arco' : 'fuzil';
+      const semTiro = def.atira !== undefined && r() >= def.atira;   // atira: fração com arma de fogo; o resto fica com armaSemTiro, sem clarão nem fumaça
       const avanco = papel === 'espada' ? (def.avancoMelee ?? gap / 2 - 0.34) : papel === 'fuzil' ? (def.avancoFuzil ?? 6) : 2;
       gente.push({
         lado: sinal, papel, f, c, x0, z0,
         avanco, vel: entre(3.2, 4.0) * (papel === 'espada' ? 1 : 0.55), inicio: (def.inicio ?? t0) + f * 0.05 + entre(0, 0.5),
         fase: r() * 6.283, periodo: entre(2.0, 3.4), ry: Math.atan2(sinal * dx, sinal * dz) + entre(-0.12, 0.12),
         porte: entre(0.86, 1.22), alto: entre(0.92, 1.08), def, ...vestir(def, escolha),
-        arma: papel === 'arco' ? 'arco' : papel === 'espada' ? (r() < (def.baioneta ?? 0) ? 'fuzilBaioneta' : (def.armaBranca || 'sabre')) : (def.armaFogo ? escolha(def.armaFogo) : 'fuzil'),
+        semTiro, arma: semTiro && papel === 'fuzil' && def.armaSemTiro ? escolha(def.armaSemTiro) : papel === 'arco' ? 'arco' : papel === 'espada' ? (r() < (def.baioneta ?? 0) ? 'fuzilBaioneta' : (def.armaBranca || 'sabre')) : (def.armaFogo ? escolha(def.armaFogo) : 'fuzil'),
         morte: null, fo: [entre(-3, 3), entre(-3, 3)],
       });
       const s = gente[gente.length - 1];
@@ -374,7 +375,7 @@ export function construirBatalha(b, { scene, altura, r, matPadrao, texBandeira, 
       elenco.pose(s, o.matrix, P);
       // tiro de fuzil: fumacinha e clarão na boca da arma
       if (s.papel === 'fuzil') {
-        const vivo = !m && !s._mov && andou(s, t) >= s.avanco && t > s.inicio;
+        const vivo = !s.semTiro && !m && !s._mov && andou(s, t) >= s.avanco && t > s.inicio;
         const tau = ((t + s.fase) % s.periodo + s.periodo) % s.periodo;
         if (vivo && tau < 0.75 && t - tau > s.inicio + 0.5) {
           const fx = Math.sin(s.ry), fz = Math.cos(s.ry), q = tau / 0.75, tam = (0.3 + q * 1.3) * (1 - q * q) * esc * 0.5;

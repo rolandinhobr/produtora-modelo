@@ -15,5 +15,14 @@ Revisa com a régua desta área: a documentação geral do operador e, se houver
 - Legibilidade.
 - Sincronia com o áudio.
 - Consistência de movimento.
+- **Atravessamento: passada própria, sempre.** Em toda peça com partes em movimento, é uma passada só para isso, separada
+  das outras: elemento em movimento nunca atravessa elemento rígido (Não fazemos de `animador.md`). Como se faz:
+  - sequência densa, de 0,1 s no máximo, cobrindo o curso inteiro de cada movimento (um ciclo completo, não uma amostra);
+  - atenção aos extremos do curso e às montagens e desmontagens, onde o erro costuma morar;
+  - a câmera de lado engana: na dúvida entre "atravessa" e "passa na frente", confira a geometria;
+  - achado aqui é item **grave**, com tempo, as duas peças e a solução. O parecer sempre diz que a passada foi feita e
+    em quais trechos, mesmo sem achado.
+- **Pisca e cintilação: passada própria, em movimento.** Toda peça renderizada passa por uma medida de diferença quadro
+  a quadro nas regiões onde nada se anima, e quem revisa assiste aos trechos, não só às folhas de quadros.
 - Entradas e saídas de cena: ninguém some nem surge do nada por erro ou atalho. Sumiço de propósito tem o motivo na
   entrega (regra e exceção no Não fazemos de `animador.md`).

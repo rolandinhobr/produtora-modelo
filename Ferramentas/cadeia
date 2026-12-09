@@ -66,6 +66,7 @@ for parte in "${partes[@]}"; do
   if [ -f "$RAIZ/$base/FICHA.md" ]; then echo "$RAIZ/$base/FICHA.md"; achou_ficha=1; fi
   [ -f "$RAIZ/$base/ENTREGA.md" ] && echo "$RAIZ/$base/ENTREGA.md"
   [ -f "$RAIZ/$base/documentação/$pasta.md" ] && echo "$RAIZ/$base/documentação/$pasta.md"
+  [ -n "$da_agencia" ] && [ -f "$RAIZ/$base/documentação/$AGENCIA.md" ] && echo "$RAIZ/$base/documentação/$AGENCIA.md"
   [ -f "$RAIZ/$base/documentação/$GESTAO.md" ] && echo "$RAIZ/$base/documentação/$GESTAO.md"
 done
 [ -n "$achou_ficha" ] || echo "ausente: nenhuma FICHA.md entre Projetos/$raiz_proj e Projetos/$projeto" >&2

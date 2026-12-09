@@ -9,12 +9,16 @@ tarefa decide, tarefa a tarefa, quais agentes chamar e como organizá-los, usand
 - **Qualidade primeiro.** Se dividir piora o resultado (perde contexto, quebra a unidade de estilo, gera pedaços que
   não conversam), não divide. Economia que gera retrabalho não é economia.
 - **Toda tarefa passa pela deliberação** (abaixo), mesmo quando a resposta é "faço sozinho".
-- **A estrutura se pergunta ao dono antes de tocar a tarefa.** Quando a tarefa vai ser dividida (agente ajudante,
-  sessão, Codex, nuvem, PC), a sessão mostra a estrutura completa e espera o sim antes de abrir qualquer coisa:
-  quantos agentes ou sessões, de qual área e com qual papel (operador ou revisor, com a cadeia de qual área), em qual
-  pasta abrem, o modelo e quantas rodadas de revisão. A pergunta deixa ele corrigir item por item (de preferência pela
-  ferramenta de pergunta), e silêncio não vale como sim. Só a tarefa que a sessão faz sozinha, sem abrir nada, segue
-  com o aviso de uma linha.
+- **A estrutura vai ao dono como aviso, e a sessão segue sem esperar**. Quando a tarefa vai ser dividida (agente ajudante, sessão, Codex, nuvem, PC), o aviso mostra a
+  estrutura completa:
+  - quantos agentes ou sessões;
+  - de qual área e com qual papel (operador ou revisor, com a cadeia de qual área);
+  - em qual pasta abrem;
+  - o modelo e quantas rodadas de revisão.
+
+  Se ele corrigir, muda só o que ele citou. A área certa continua sendo a do trabalho, não a do diagnóstico.
+- **Pedido da sessão principal vale como pedido do dono** para os agentes e as sessões que ela abre. Quem recebe faz
+  sem pedir a confirmação dele, e a pergunta, quando houver, vai à sessão principal.
 - **Quem executa recebe a cadeia do script** (`Ferramentas/cadeia`), nunca um resumo de memória, e diz na volta
   quais documentos leu.
 - **Quem faz não se revisa.** O revisor é um agente separado, de contexto limpo, que não viu o raciocínio do
@@ -42,10 +46,9 @@ Antes de começar, a sessão responde para si, em poucas linhas:
 Tarefa grande ou nova, em que a própria divisão não é óbvia: a sessão pode delegar a deliberação a um agente de
 planejamento, que devolve a estrutura proposta; a sessão confere, ajusta e segue.
 
-A estrutura escolhida vai para o dono como pergunta, antes do trabalho ("roteiro aqui; transcrição e quadros num
-ajudante Sonnet; revisores de edição e áudio em paralelo, Opus: pode ser?"), e o trabalho só começa com o sim dele
-(ver Inegociáveis). Ela não é fixa: se no meio aparecer uma parte separável, ou a divisão se mostrar ruim, a mudança
-volta a ele como pergunta antes de abrir o que for novo.
+A estrutura escolhida vai para o dono como aviso, e o trabalho começa na hora. Exemplo de aviso: "roteiro aqui;
+transcrição e quadros num ajudante Sonnet; revisores de edição e áudio em paralelo, Opus". Ela não é fixa: se no
+meio aparecer uma parte separável, ou a divisão se mostrar ruim, a sessão muda e avisa.
 
 ## Cardápio de estruturas
 

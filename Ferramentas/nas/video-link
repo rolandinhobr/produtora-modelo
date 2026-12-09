@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""Imprime o link clicável (http local) de um vídeo/áudio/imagem do NAS, em qualidade original.
+Uso: video-link <caminho> [mais caminhos...]   → uma linha markdown por arquivo: [nome](http://127.0.0.1:17850/v/...)
+O servidor (video-server.py) precisa estar no ar; este comando o confere e o sobe se faltar."""
+import os, subprocess, sys, time, unicodedata, urllib.request
+from urllib.parse import quote
+
+PORTA = 17850
+AQUI = os.path.dirname(os.path.realpath(__file__))
+
+
+def no_ar():
+    try:
+        urllib.request.urlopen(f"http://127.0.0.1:{PORTA}/", timeout=2).read()
+        return True
+    except Exception:
+        return False
+
+
+if not no_ar():
+    subprocess.Popen([sys.executable, os.path.join(AQUI, "video-server.py")], stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, start_new_session=True)
+    for _ in range(20):
+        time.sleep(0.25)
+        if no_ar():
+            break
+    else:
+        sys.exit("servidor de vídeo não subiu")
+
+for p in sys.argv[1:]:
+    p = os.path.abspath(p)
+    if not os.path.isfile(p):
+        print(f"NÃO ACHEI: {p}", file=sys.stderr)
+        continue
+    nfc = unicodedata.normalize("NFC", p)
+    url = f"http://127.0.0.1:{PORTA}/v" + quote(nfc, safe="/")
+    print(f"[{os.path.basename(nfc)}]({url})")

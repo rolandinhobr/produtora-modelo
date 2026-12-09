@@ -5,6 +5,7 @@
 // entrada; um objeto traz outra página e outra palavra). Antes da entrada pode vir o livro 3D em cima da mesa.
 import * as THREE from 'three';
 import { Folhas, PW, PH } from './livro.js';
+import { palavraLapis } from './lapis.js';
 
 const suave = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
 const lerp = (a, b, x) => a + (b - a) * x;
@@ -37,8 +38,17 @@ function passagem(a, cena, celula, folhas, tela, g, indice) {
   const { alvo, frase, segs } = achado;
   g.font = alvo.font;
   const corpo = alvo.tam, iPal = alvo.t.indexOf(pal), antesTok = alvo.t.slice(0, iPal), depoisTok = alvo.t.slice(iPal + pal.length);
-  const xPal = alvo.x + g.measureText(antesTok).width, wPal = g.measureText(pal).width;
-  const xLetra = palavra.map((_, i) => xPal + g.measureText(pal.slice(0, i)).width + g.measureText(palavra[i]).width / 2);
+  let xPal = alvo.x + g.measureText(antesTok).width, wPal = g.measureText(pal).width;
+  if (alvo.lap) { const i0 = [...antesTok].length, a0 = alvo.lap.letras[i0], a1 = alvo.lap.letras[i0 + palavra.length - 1]; if (a0 && a1) { xPal = alvo.x - alvo.lap.margem + a0.x0; wPal = a1.x1 - a0.x0; } }
+  let xLetra = palavra.map((_, i) => xPal + g.measureText(pal.slice(0, i)).width + g.measureText(palavra[i]).width / 2);
+  // palavra a lápis: cada letra é um recorte da palavra composta, e é ela que anda até a caixa (a pontuação em volta fica na linha)
+  // a mesma palavra, recomposta com o dobro de pixel: no zoom ela chega a mais de 2x em 4K. Mesmas letras e versões; o grão muda, mas ali a palavra ainda é pequena
+  const lap = alvo.lap && folhas.lapis ? palavraLapis(folhas.lapis, alvo.t, alvo.tam, alvo.cor || '#bf2a1c', alvo.semL ?? 1, 11.2) : alvo.lap;
+  if (lap && iPal < 0) throw new Error(`palavra "${pal}" não está inteira no token "${alvo.t}" do lápis`);
+  // recorte com folga: as passadas do lápis deslocam a tinta para os lados da caixa da letra
+  const folga = lap ? lap.alt * 0.04 : 0, recorte = (k) => { const l = lap.letras[k]; if (!l) return null; const c = document.createElement('canvas'), E = lap.cv.width / lap.w, x0 = l.x0 - folga; c.width = Math.max(1, Math.ceil((l.x1 - l.x0 + 2 * folga) * E)); c.height = lap.cv.height; c.getContext('2d').drawImage(lap.cv, -x0 * E, 0); return { cv: c, w: l.x1 - l.x0 + 2 * folga, x: alvo.x - lap.margem + x0 }; };
+  const chars = [...alvo.t], pecasL = lap ? chars.map((_, k) => recorte(k)) : null, iPalC = [...alvo.t.slice(0, iPal)].length;
+  if (lap) xLetra = palavra.map((_, i) => { const p = pecasL[iPalC + i]; return p ? p.x + p.w / 2 : alvo.x; });
   const s0 = segs[0], xFrase = s0.x0, wFrase = s0.x1 - s0.x0, yFrase = s0.y;
   // distância entre a linha de base e o meio da letra, em fração do corpo (para a letra não pular ao entrar na caixa)
   g.font = `${estilo}100px ${fonte}`; g.textBaseline = 'alphabetic'; const altBase = g.measureText('H').actualBoundingBoxAscent; g.textBaseline = 'middle'; const altMeio = g.measureText('H').actualBoundingBoxAscent; g.textBaseline = 'alphabetic';
@@ -87,7 +97,9 @@ function passagem(a, cena, celula, folhas, tela, g, indice) {
     // o que sobra do token da palavra (pontuação), que acompanha a frase
     g.setTransform(z, 0, 0, z, W / 2 + (dx - cx) * z, H / 2 - cy * z);
     g.font = alvo.font; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = tinta; g.globalAlpha = aFrase;
-    if (antesTok) g.fillText(antesTok, alvo.x, alvo.y); if (depoisTok) g.fillText(depoisTok, xPal + wPal, alvo.y); g.globalAlpha = 1;
+    if (lap) { g.imageSmoothingQuality = 'high'; chars.forEach((_, k) => { if (k >= iPalC && k < iPalC + palavra.length) return; const p = pecasL[k]; if (p) g.drawImage(p.cv, p.x, alvo.y - lap.asc, p.w, lap.h); }); }
+    else { if (antesTok) g.fillText(antesTok, alvo.x, alvo.y); if (depoisTok) g.fillText(depoisTok, xPal + wPal, alvo.y); }
+    g.globalAlpha = 1;
     // a palavra: as letras se abrem até o espaçamento das caixas e as caixas se desenham
     g.setTransform(1, 0, 0, 1, 0, 0);
     const abre = suave((u - T.palavra + 0.15) / (T.caixas - T.palavra + 0.15));
@@ -98,6 +110,7 @@ function passagem(a, cena, celula, folhas, tela, g, indice) {
       // linha de base da linha do texto até a linha de base que centra a letra na caixa (igual ao atlas)
       const xNaLinha = W / 2 + (dx + xLetra[i] - cx) * z, yNaLinha = H / 2 + (alvo.y - cy) * z;
       const xCaixa = ax + (i - (palavra.length - 1) / 2) * cw, yCaixa = ay + ch * 0.02 + meioParaBase * tamAgora;
+      if (lap) { const p = pecasL[iPalC + i]; if (!p) return; const yb = lerp(yNaLinha, ay + lap.alt * 0.5 * z, abre), xc = lerp(xNaLinha, xCaixa, abre); g.imageSmoothingQuality = 'high'; g.drawImage(p.cv, xc - p.w * z / 2, yb - lap.asc * z, p.w * z, lap.h * z); return; }
       g.fillText(l, lerp(xNaLinha, xCaixa, abre), lerp(yNaLinha, yCaixa, abre));
     });
     if (abre > 0) {
@@ -111,10 +124,13 @@ function passagem(a, cena, celula, folhas, tela, g, indice) {
   };
 
   // --- atlas das letras da palavra, igual ao desenho 2D ---
-  const AW = 256, AH = Math.round(AW * celula[1] / celula[0]);
+  const AW = 256 * Math.max(1, Math.round(esc)), AH = Math.round(AW * celula[1] / celula[0]);
   const ac = document.createElement('canvas'); ac.width = AW * palavra.length; ac.height = AH; const ag = ac.getContext('2d');
   ag.fillStyle = '#000'; ag.fillRect(0, 0, ac.width, ac.height); ag.fillStyle = '#fff'; ag.textAlign = 'center'; ag.textBaseline = 'middle'; ag.font = `${estilo}${AH * 0.62}px ${fonte}`;
-  palavra.forEach((l, i) => ag.fillText(l, i * AW + AW / 2, AH * 0.52));
+  if (lap) {     // o mesmo recorte a lápis, em branco, no corpo da letra impressa
+    const k = (AH * 0.62 * 0.8) / lap.alt;     // a mesma altura que a letra tem no 2D quando chega à caixa
+    palavra.forEach((_, i) => { const p = pecasL[iPalC + i]; if (!p) return; const t = document.createElement('canvas'); t.width = Math.max(1, Math.ceil(p.w * k)); t.height = Math.max(1, Math.ceil(lap.h * k)); const tg = t.getContext('2d'); tg.drawImage(p.cv, 0, 0, t.width, t.height); tg.globalCompositeOperation = 'source-in'; tg.fillStyle = '#fff'; tg.fillRect(0, 0, t.width, t.height); ag.drawImage(t, i * AW + AW / 2 - t.width / 2, AH * 0.52 + lap.alt * 0.5 * k - lap.asc * k); });
+  } else palavra.forEach((l, i) => ag.fillText(l, i * AW + AW / 2, AH * 0.52));
   const tPal = new THREE.CanvasTexture(ac); tPal.colorSpace = THREE.NoColorSpace; tPal.generateMipmaps = true; tPal.minFilter = THREE.LinearMipmapLinearFilter; tPal.magFilter = THREE.LinearFilter;
 
   return {

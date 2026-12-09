@@ -21,6 +21,9 @@ valores de partida: ajuste com o dono quando a prática pedir.
   no celular, batidas, cliques) nunca entra como o arquivo baixado, solto por cima. Meça o quadro de cada batida na
   imagem (cada pé que toca o chão, cada dedo que toca a tela) e ponha um golpe do efeito em cada uma, no quadro certo.
   O arquivo longo vira golpes separados; batida sem som ou som sem batida é erro.
+- **Som de ação fora do quadro.** Som ligado a uma ação na tela (batida, encaixe, estalo) se confere no arquivo final,
+  quadro do impacto contra o transiente do áudio, antes de ir ao dono. Bruto em outra cadência entra em velocidade
+  real; tocar quadro a quadro muda a velocidade (24 em 30 acelera 1,25x).
 
 ### Áudio da fala
 
@@ -29,10 +32,25 @@ valores de partida: ajuste com o dono quando a prática pedir.
   tempo da transcrição. Cuidado com a palavra que termina caindo e com a consoante final surda ("s", o "-te" dito
   "tchi"): o silêncio aparente pode ser a palavra ainda morrendo. Corte só depois que a voz cai de verdade, com um
   respiro de pelo menos 4 a 6 quadros (150 a 200 ms) depois disso quando há sala limpa.
+  O respiro vale também na emenda escondida por insert ou cartela. Quando a palavra seguinte da mesma tomada vem colada,
+  o áudio para na queda e o resto do quadro vai em silêncio.
+- **Corte de fala que não passou pelo ouvido.** Todo corte de fala, feito onde for (script, DaVinci Resolve, locução
+  recortada, narração gerada, emenda sob insert), passa pelo `ouvido` da skill `/cortes-de-fala`: `ajustar` na lista
+  de cortes e `final` na voz do render. O vídeo só vai ao dono sem `ERRO`, e as emendas `CONFERIR` que ficaram vão
+  listadas na entrega, com timecode. "Ouvir a emenda" não é conferência: o modelo não ouve, e a transcrição do render
+  completa a palavra que falta.
+- **Corte contra a entonação.** Onde cortar e qual tentativa usar se decide no mapa de fala (`entonacao.py mapa`), não
+  na transcrição crua. O corte vai no fim de um grupo de fala, onde o próprio falante parou; plano não sai no meio de
+  um grupo com a voz no ar (`→`, `↗`) seguido de assunto novo, cartela ou insert;
+  tentativa abandonada (`✂`, `x→`) não entra; frase dita inteira numa tentativa vence a frase montada de pedaços de
+  tentativas diferentes. Detalhe em `cortes-de-fala.md`, "Entonação".
 - **Repetição e falso começo.** Quando o apresentador erra e repete o trecho logo em seguida, ou começa uma ideia,
   desiste e refraseia, fica só a versão boa. Nada da tentativa anterior sobra no corte, nem meia sílaba. Material com
   várias tomadas de cada frase: a melhor de cada frase, e cada peça se confere transcrita sozinha, porque frase
-  recomeçada depois de silêncio é retomada, não hesitação.
+  recomeçada depois de silêncio é retomada, não hesitação. A transcrição do bruto inteiro não serve para isso: ela junta
+  as tentativas numa frase só (escreve a palavra repetida uma vez, com duração esticada) e esconde a repetição, e a do
+  vídeo final também. Sinal de alarme: a mesma palavra dos dois lados de uma emenda, ou uma palavra muito mais longa
+  que o normal.
 - **Fala que não serve ao vídeo.** Saem falinha prolixa, hesitação longa, falso começo e fala fora do ar (combinação de
   pauta, recado à equipe, microfone, assistente de voz), a não ser que a proposta do vídeo use isso de propósito, para
   efeito cômico ou documental. No Reels, silêncio longo é ponto de saída do feed: nenhuma pausa acima de ~0,6 s fora
@@ -54,6 +72,10 @@ valores de partida: ajuste com o dono quando a prática pedir.
 
 ### Imagem
 
+- **Close recortado da geral fora da exceção.** Close tirado da geral (zoom na geral) **só é permitido quando falta
+  imagem da câmera de close daquela pessoa**, e em nenhuma outra situação: nunca para variar ângulo, esconder emenda,
+  abrir publi ou dar ritmo. Quando usar, o editor sempre avisa que está usando close da geral porque não achou o close
+  e pergunta se a câmera de close existe.
 - **Frame preto ou sobra de cena.** Nenhum quadro preto acidental. Na ponta de um insert (trailer, filme, série), não
   sobra pedaço de outra cena: menos de 6 quadros de uma cena diferente no começo ou no fim do insert pula na tela e é
   erro. Leve o ponto de corte para dentro da cena.
@@ -73,6 +95,8 @@ valores de partida: ajuste com o dono quando a prática pedir.
   Exceção: a barra faz parte da proposta (um filme em 21:9 mostrado como filme); aí o critério é o mesmo em todos os
   inserts do vídeo. Todo reenquadramento (zoom + Pan/Tilt) também fica dentro da imagem: confira as 4 bordas no início
   e no fim de cada plano.
+- **Insert tremido.** Insert de câmera na mão sai de trecho firme, com o tremor medido quadro a quadro, nunca escolhido
+  por folha de contato, que não mostra tremor. Vale também para plano de tripé, que treme quando a mesa é mexida.
 - **Rosto cortado.** Rosto nunca cortado pela borda do quadro.
 - **Apresentador olhando para baixo** (lendo roteiro, celular), a não ser que seja encenação ou motivado pelo texto:
   meça o olhar, cubra com insert e confira os 10 primeiros e últimos quadros de cada plano; se cair no fim, corte a
@@ -125,6 +149,10 @@ valores de partida: ajuste com o dono quando a prática pedir.
 - **Legenda infiel ou mal posta.** Legenda igual ao falado, nomes próprios certos, atraso máximo de 0,3 s, nunca sobre
   rosto, boca ou janela de câmera. O .srt sai com início de frase em maiúscula, sem cue vazio ou de duração zero. Em
   Reels e Shorts, nenhum texto nem janela na coluna de botões da direita (x 940 a 1080, y 1000 a 1500 em 1080x1920).
+- **Legenda ou cartão adiantado pela transcrição.** Legenda, cartão e efeito presos a uma palavra se conferem contra o
+  som, não contra a marca da transcrição. Depois de cada pausa, o transcritor puxa o começo da palavra seguinte para
+  dentro do silêncio e a marca sai adiantada (no Short em inglês de um piloto, "ONLY SEES ONE COLOR" entrava 0,7 s
+  antes da voz). Nas palavras que vêm depois de pausa, meça onde a voz começa de fato (energia do áudio) e entre ali.
 - **Pessoa citada sem nome.** Gente citada que não está no set recebe GC com nome e função ou @ sobre o insert dela,
   nunca sobre câmera nem sobre a geral (o nome gruda na pessoa errada). Perfil de rede citado no ar entra como captura
   de tela rolando, sem a barra de login, e vai também na descrição. Os GCs de quem está no set entram no primeiro
@@ -143,6 +171,8 @@ valores de partida: ajuste com o dono quando a prática pedir.
 - **Export sem conferir.** Depois de cada export, `ffprobe`: vídeo e áudio presentes e bitrate real (o
   `h264_videotoolbox` entrega abaixo do pedido). AAC com `aac_at`, não o AAC nativo do ffmpeg (estalo), e o MP4
   conferido contra o WAV master no vídeo inteiro.
+  Em versão nova, o áudio também se compara com o da versão anterior (diferença medida, não só o ffprobe): faixa
+  que sumiu (trilha, efeito) não aparece na imagem.
 - **Bruto sem conferir.** Antes de editar, confira por conteúdo (correlação de áudio, transcrição) que cada arquivo é
   daquela gravação: data do arquivo não prova nada. Arquivos contínuos da mesma câmera se emendam sem margem.
 - **Sincronia multicâmera a olho.** Áudio de cada câmera contra a lapela por correlação, com deriva por clipe, em
@@ -154,6 +184,8 @@ valores de partida: ajuste com o dono quando a prática pedir.
 - **Plano gerado sem olhar.** Antes de mandar uma versão com planos gerados ou refeitos, olhe ao menos alguns quadros
   ampliados de cada plano novo: o fundo foi trocado, o que se pediu para corrigir está lá, e nada do estúdio sobrou
   (recorte, fundo branco, objeto em dobro). É uma olhada por plano, não pente fino.
+- **Nota que redesenha um trecho, sem conferir o trecho inteiro.** Depois de aplicar, confira o trecho inteiro,
+  quadro a quadro, contra a frase da nota. Sobra do desenho antigo que contradiz a nota é erro.
 - **Publicar sem a lista de trechos sensíveis.** Com o vídeo pronto, um agente lê a legenda final e lista, por
   gravidade, os trechos que o dono talvez queira cortar (generalização sem dado, vida pessoal e de terceiros, dado
   incerto, planejamento dito no ar, spoiler, piada interna), com tempo, citação e motivo. Nada se corta sem ele.
@@ -166,15 +198,17 @@ valores de partida: ajuste com o dono quando a prática pedir.
   fala escondidas com diferença de enquadramento entre um plano e o seguinte (aberto, médio, fechado) e com J-cut (a
   voz do plano seguinte entra um pouco antes da imagem). Dois planos seguidos com o mesmo enquadramento, sem
   movimento, são jump cut.
-- **Corte de fala:** o método de achar o ponto de corte sem comer palavra nem deixar respiro, e de conferir, está em
-  `cortes-de-fala.md` desta área, com a ferramenta `Ferramentas/caixa/cortes_fala`.
+- **Corte de fala:** o método está em `cortes-de-fala.md` desta área, e o passo a passo na skill `/cortes-de-fala`
+  (`Ferramentas/caixa/cortes_fala`): mapa de fala antes de decupar, `cortar`, `ouvido ajustar`, e `ouvido final`
+  depois do render.
 - **Emenda escondida:** em conversa com várias câmeras, toda emenda coincide com uma troca de câmera ou fica sob
   moldura fechada ou insert opaco, nunca com dissolve terminando colado num corte. Troca de câmera ou de zoom
   (punch-in) só na emenda, nunca no meio de uma palavra.
 - **Geral com duração variada:** plano de geral ou de reação sem duração fixa (2 a 5 s, fechando no fim da frase): a
   mesma duração repetida vira automatismo.
 - **Sem câmera de close:** onde o close de alguém acabou, o close dessa pessoa pode sair recortado da geral, até ~2×,
-  só se ficar nítido numa folha de contato; sem nitidez, corte entre o close do outro e a geral.
+  só se ficar nítido numa folha de contato; sem nitidez, corte entre o close do outro e a geral. É a única situação
+  em que o recorte da geral vale, e sempre com aviso e pergunta (ver "Close recortado da geral fora da exceção").
 - **Cor da câmera:** correção natural, sem look (efeito só quando a proposta pede), por câmera e por segmento, com
   prioridade nos closes e a pele da mesma pessoa igual entre câmeras. Cada vídeo mede a própria cor (neutro e pele),
   sem herdar a curva de outro. Luz que muda na gravação se corrige no tempo, mirando a pele de um trecho de
@@ -194,3 +228,5 @@ valores de partida: ajuste com o dono quando a prática pedir.
   asset pequeno animado, pedido à Animação ou à Arte conforme o diagnóstico.
 - **Emulação de filme é opcional.** Look de película (Osmo) só quando o dono pede ou quando a estética serve ao
   vídeo; como e quando em `Ferramentas/emulacao-de-filme/EMULACAO.md`.
+- Correção que se repete pelo vídeo inteiro: ao mudar de método, comparar as versões plano a plano e manter o que já estava bom; a conferência vale no vídeo final renderizado, com densidade por plano, não em recortes.
+

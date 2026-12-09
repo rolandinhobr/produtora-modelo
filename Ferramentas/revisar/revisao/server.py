@@ -326,6 +326,12 @@ class Handler(BaseHTTPRequestHandler):
                       "comentarios": [], "enviado": None, "criado": agora(), "atualizado": None}
         estado.update({"video": video, "slug": slug, "destino": destino, "pasta": pasta, "fps": info["fps"],
                        "duracao": info["duracao"], "largura": info["largura"], "altura": info["altura"]})
+        # o que mudou nesta versão, para o painel marcar na linha do tempo: [{"t": s, "fim": s, "texto": "..."}]
+        estado["mudancas"] = []
+        arq_m = os.path.join(pasta, "mudancas.json")
+        if os.path.exists(arq_m):
+            with open(arq_m, encoding="utf-8") as f:
+                estado["mudancas"] = json.load(f)
         self._json(estado)
 
     # ---------- POST ----------

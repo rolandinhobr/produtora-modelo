@@ -1,0 +1,8 @@
+#!/bin/zsh
+# Garante o receptor do Google Flow no ar (127.0.0.1:17860) e responde o ping.
+D="${0:A:h}"
+if ! curl -s -m 2 127.0.0.1:17860/ping >/dev/null; then
+  nohup /usr/bin/python3 "$D/flow-receptor.py" >/dev/null 2>&1 &
+  sleep 1
+fi
+curl -s -m 2 127.0.0.1:17860/ping

@@ -32,6 +32,36 @@ export const TEMAS = {
       { tipo: 'pedra', n: 520, escala: [0.5, 1.8], cores: ['#a59c8c', '#bcb2a0', '#8f887c', '#b89f84'] },
     ],
   },
+  // Andes, puna de Cajamarca (novembro, 2.700 m): verde-seco de altitude, rocha escura, neve só nos picos.
+  andes: {
+    chao: '#7f7a4a', manchas: ['#8b8552', '#6f6c42', '#9a8f5c', '#5e5e3c', '#a2915c', '#77784a'],
+    campos: { n: 150, cores: ['#a39a54', '#b5a860', '#8c8a4a', '#5d5a3a', '#6e6a3e'], raio: [6, 26], alfa: [0.3, 0.7] },
+    trilha: '#c8b48a', margem: '#8a8272', leito: '#a89c86', agua: '#4f8a94',
+    inscricao: '#f4e8cc', inscricaoBorda: '#1e120a',
+    nevoa: '#b9b6a0', nevoaPerto: 200, nevoaLonge: 520, ceuAlto: '#e8cf9a', ceuVisivel: true, nuvem: '#f6ead0',
+    sol: '#fff0d4', solForca: 3.3, ceu: '#d9d6c4', chaoLuz: '#5c5a3c', ceuForca: 1.1, ambiente: 0.62, relevo: 1.4,
+    alturas: [{ de: 22, ate: 34, cor: '#5e584c', borda: 6 }], chaoTextura: 8192,
+    especies: [
+      { tipo: 'tufo', n: 9000, escala: [0.8, 1.6], cores: ['#b8a95e', '#c6b66a', '#9c9650', '#a8a258', '#d4c070'] },
+      { tipo: 'arbusto', n: 1600, escala: [0.4, 0.9], cores: ['#5e6a3e', '#6e7848', '#4e5a36'] },
+      { tipo: 'arvoreBloco', n: 260, escala: [0.6, 1.1], copas: ['#4e6a3e', '#5e7a44', '#466038'] },
+      { tipo: 'pedra', n: 1200, escala: [0.5, 2.0], cores: ['#6e685c', '#847c6e', '#5a5448', '#948a78'] },
+    ],
+  },
+  // Campo de Waterloo, 18 de junho de 1815: lama da chuva da véspera, centeio alto, céu baixo.
+  flandres: {
+    chao: '#5d4a30', manchas: ['#6b5636', '#4e3d28', '#75603c', '#46371f', '#5a5a34', '#67683c'],
+    campos: { n: 150, cores: ['#7a7a3e', '#8a8442', '#5e6234', '#3e3020', '#4a3a24'], raio: [6, 30], alfa: [0.3, 0.75] },
+    trilha: '#7a6444', margem: '#6e6450', leito: '#5e5240', agua: '#5a7070',
+    inscricao: '#f4e8cc', inscricaoBorda: '#1e120a',
+    nevoa: '#a8a48e', nevoaPerto: 150, nevoaLonge: 420, ceuAlto: '#c9c3a8', ceuVisivel: true, nuvem: '#e4dfcc',
+    sol: '#ffeccc', solForca: 2.7, ceu: '#cfcab4', chaoLuz: '#4a4630', ceuForca: 1.15, ambiente: 0.72, relevo: 1.0,
+    especies: [
+      { tipo: 'centeio', n: 9000, escala: [0.8, 1.2], cores: ['#a89a4e', '#b8a858', '#94904a', '#c4b262', '#7e8444'], aglomera: 0.5 },
+      { tipo: 'tufo', n: 3000, escala: [0.6, 1.0], cores: ['#6e7a40', '#7e8848', '#5e6a38'] },
+      { tipo: 'arvoreBloco', n: 130, escala: [0.9, 1.5], copas: ['#46603a', '#527040', '#3e5634'] },
+    ],
+  },
   // Sertão com contraste: terra queimada contra capim dourado, cacto verde-azulado, sol baixo e sombra fria.
   sertaoOuro: {
     chao: '#b5854a', manchas: ['#c49650', '#9b6e3a', '#d1a55c', '#835a30', '#dcb468', '#a67842'],
@@ -74,3 +104,5 @@ export const TEMAS = {
     ],
   },
 };
+// Puna alta (Potosí, 4.000 m): o tema dos Andes sem árvore: só capim, arbusto rasteiro e pedra
+TEMAS.puna = { ...TEMAS.andes, especies: TEMAS.andes.especies.filter((e) => e.tipo !== 'arvoreBloco') };

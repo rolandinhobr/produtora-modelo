@@ -9,8 +9,6 @@ from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
 RAIZ = AQUI.parent.parent                       # a pasta da produtora
-FERR = Path(os.environ.get("MOTOR_RENDER_FERRAMENTAS") or RAIZ / ".ferramentas" / "motor-render")
-CACHE = FERR / "cache"
 VERSAO = 1
 NAS_MAC = "/Volumes/NAS ROLANDINHO"
 NAS_PC = os.environ.get("MOTOR_NAS_PC") or r"\\<IP-DO-NAS>\NAS ROLANDINHO"
@@ -20,14 +18,22 @@ DRIVE_PC = os.environ.get("MOTOR_DRIVE_PC") or "G:\\Meu Drive\\"   # o Drive par
 
 def local(p: str) -> str:
     """Caminho do Mac valendo nesta máquina: no PC, o NAS vira o caminho de rede e o Google Drive vira o Drive do PC
-    (o resto do disco do Mac é o espelho da Ponte, no mesmo caminho, e o Windows já resolve /Users/... no disco C:)."""
+    (o resto do disco do Mac é o espelho da Ponte, no mesmo caminho, em C:\\Users\\<pasta> do disco do sistema)."""
     if sys.platform == "win32" and str(p).replace("\\", "/").startswith(NAS_MAC):
         # o servidor guarda os nomes em NFC; o Mac pode ter escrito o caminho em NFD (o SMB do macOS, 30/10/2026)
         return NAS_PC + unicodedata.normalize("NFC", str(p).replace("\\", "/")[len(NAS_MAC):]).replace("/", "\\")
     m = DRIVE_MAC.match(str(p).replace("\\", "/")) if sys.platform == "win32" else None
     if m:  # o mesmo arquivo do Google Drive, lido pelo Drive do PC
         return DRIVE_PC + unicodedata.normalize("NFC", str(p).replace("\\", "/")[m.end():]).replace("/", "\\")
+    if sys.platform == "win32" and str(p).replace("\\", "/").startswith("/Users/"):
+        # caminho do Mac sem letra de disco: o Windows o completaria com o disco do processo, e a raiz do espelho
+        # pode ser um link para outro disco. O espelho mora em C:\Users\<pasta> do disco do sistema.
+        return os.environ.get("SystemDrive", "C:") + str(p).replace("/", "\\")
     return str(p)
+
+
+FERR = Path(local(os.environ.get("MOTOR_RENDER_FERRAMENTAS") or str(RAIZ / ".ferramentas" / "motor-render")))
+CACHE = FERR / "cache"
 
 
 class MotorErro(Exception):

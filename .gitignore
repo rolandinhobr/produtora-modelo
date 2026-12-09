@@ -31,6 +31,7 @@
 /Projetos/**/sistema/
 # as pastas de trabalho das sessões
 /.claude/worktrees/
+**/.claude/worktrees/
 
 # de cada máquina: configurações, chaves, caches, o Python e o Node da caixa
 /.ferramentas/

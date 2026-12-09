@@ -23,11 +23,18 @@ export const QUADRIL = 0.27, JOELHO = 0.14, OMBRO = 0.47, OX = 0.112, COTOVELO =
 const Y_CAB = 0.59;
 const ESC = '#17110b', COURO = '#5a3a20', COURO_E = '#37220f', GOLA = '#7a2a22', OCRE = '#b7862f', LATAO = '#e6c25a', PANO_CLARO = '#e4dcc4', CANO = '#26262b', MADEIRA = '#6e4522', ACO = '#d9dbd6';
 
+// meia-lua do bicorne: a metade de cima de um disco achatado, com as pontas caídas dos lados (de frente, o chapéu de Napoleão)
+function meiaLua(e = 1) {
+  const g = new THREE.SphereGeometry(0.2, 18, 12), p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i) * 0.98 * e, y = Math.max(0, p.getY(i)) * 0.5, z = p.getZ(i) * 0.2; p.setXYZ(i, x, y - 1.2 * x * x + 0.03, z); }
+  g.translate(0, Y_CAB + 0.075, 0); g.computeVertexNormals(); return pintar(g);
+}
 function pecas() {
   const coxa = (x) => capsula(0.044, 0.085, x, (QUADRIL + JOELHO) / 2, 0, B);
   // canela de soldado: calça, polaina clara e bota; de sertanejo: calça dobrada, canela de pele e alpercata
   const canelaBota = (x) => juntar([capsula(0.037, 0.03, x, JOELHO - 0.03, 0, B), cilindro(0.04, 0.038, 0.08, x, 0.055, 0, PANO_CLARO), esfera(0.042, x, 0.024, 0.024, ESC, 1, 0.62, 1.55, 8)]);
   const canelaAlper = (x) => juntar([capsula(0.037, 0.045, x, JOELHO - 0.035, 0, B), cilindro(0.028, 0.026, 0.05, x, 0.04, 0, '#8d5d3f'), esfera(0.04, x, 0.016, 0.024, COURO, 1, 0.34, 1.6, 8), caixa(0.05, 0.008, 0.012, x, 0.038, 0.018, COURO_E)]);
+  const canelaMeia = (x) => juntar([capsula(0.033, 0.03, x, JOELHO - 0.03, 0, B), cilindro(0.036, 0.034, 0.08, x, 0.055, 0, '#f4efe2'), esfera(0.04, x, 0.022, 0.022, ESC, 1, 0.6, 1.5, 8)]);
   const braco = (x) => capsula(0.033, 0.07, x, (OMBRO + COTOVELO) / 2, 0, B);
   const anteFarda = (x) => juntar([capsula(0.029, 0.08, x, (COTOVELO + MAO) / 2, 0, B), cilindro(0.034, 0.034, 0.03, x, MAO + 0.02, 0, GOLA)]);
   const anteCamisa = (x) => juntar([capsula(0.029, 0.08, x, (COTOVELO + MAO) / 2, 0, B), cilindro(0.033, 0.033, 0.012, x, MAO + 0.012, 0, COURO_E)]);
@@ -38,10 +45,10 @@ function pecas() {
     esfera(tam, -0.031, y, 0.066, '#f4efe0', 1, 1.1, 0.55, 6), esfera(tam, 0.031, y, 0.066, '#f4efe0', 1, 1.1, 0.55, 6),
     esfera(tam * 0.58, -0.03, y, 0.076, '#120c07', 1, 1.1, 0.6, 5), esfera(tam * 0.58, 0.03, y, 0.076, '#120c07', 1, 1.1, 0.6, 5)];
   const sobr = (cor = ESC, ang = 0.28, y = Y_CAB + 0.036) => [caixa(0.038, 0.011, 0.012, -0.032, y, 0.072, cor, 0, 0, -ang), caixa(0.038, 0.011, 0.012, 0.032, y, 0.072, cor, 0, 0, ang)];
-  const rosto = (nariz = 0.02, largura = 1) => [
+  const rosto = (nariz = 0.02, largura = 1, cabelo = ESC) => [
     esfera(0.082, 0, Y_CAB, 0, B, largura, 1.08, 0.98, 12), esfera(0.06, 0, Y_CAB - 0.04, 0.012, B, largura, 0.8, 0.9, 9),
     esfera(nariz, 0, Y_CAB - 0.006, 0.08, B, 0.9, 1.05, 1.15, 7), esfera(0.019, -0.083 * largura, Y_CAB - 0.002, 0, B, 0.55, 1, 0.9, 6), esfera(0.019, 0.083 * largura, Y_CAB - 0.002, 0, B, 0.55, 1, 0.9, 6),
-    esfera(0.08, 0, Y_CAB + 0.022, -0.016, ESC, largura * 1.02, 0.94, 0.96, 10)];
+    esfera(0.08, 0, Y_CAB + 0.022, -0.016, cabelo, largura * 1.02, 0.94, 0.96, 10)];
   const boca = (y = Y_CAB - 0.04, l = 1) => caixa(0.032 * l, 0.007, 0.01, 0, y, 0.07, '#4a1c14');
   const bigode = (cor = ESC, g = 1) => [esfera(0.032 * g, -0.021, Y_CAB - 0.03, 0.074, cor, 1.1, 0.42, 0.55, 6), esfera(0.032 * g, 0.021, Y_CAB - 0.03, 0.074, cor, 1.1, 0.42, 0.55, 6)];
   const barba = (cor = ESC, g = 1) => [esfera(0.07 * g, 0, Y_CAB - 0.06, 0.03, cor, 1.02, 0.86, 0.82, 8), ...bigode(cor)];
@@ -58,6 +65,11 @@ function pecas() {
     cab4: juntar([...rosto(0.023, 0.95), ...olhos(), ...sobr(ESC, 0.42), ...bigode(ESC, 1.3), boca(Y_CAB - 0.052)]), // bigode de pontas, cara de poucos amigos
     cab5: juntar([...rosto(0.016, 0.96), ...olhos(Y_CAB + 0.012, 0.02), ...sobr(ESC, -0.1), boca(Y_CAB - 0.04, 0.7)]), // moço de olho arregalado
     // Conselheiro: magro, olho fundo, barba comprida até o peito, cabelo comprido
+    // Napoleão: rosto cheio, sem barba, mecha na testa. Ney: cabelo e costeletas ruivos
+    cabNapoleao: juntar([...rosto(0.018, 1.04, '#2a1c12'), ...olhos(Y_CAB + 0.01, 0.016), ...sobr('#2a1c12', 0.12), boca(Y_CAB - 0.042, 0.8), esfera(0.03, 0.02, Y_CAB + 0.058, 0.066, '#2a1c12', 1.2, 0.6, 0.5, 6)]),
+    cabRuivo: juntar([...rosto(0.02, 1, '#a8481c'), ...olhos(), ...sobr('#8a3a18', 0.26), boca(), esfera(0.026, -0.08, Y_CAB - 0.03, 0.022, '#a8481c', 0.6, 1.6, 1, 6), esfera(0.026, 0.08, Y_CAB - 0.03, 0.022, '#a8481c', 0.6, 1.6, 1, 6)]),
+    // menina: cabeça maior em relação ao corpo, olho grande, duas tranças com fita na ponta
+    cabMenina: (() => { const g = juntar([...rosto(0.014, 0.94), ...olhos(Y_CAB + 0.006, 0.021), ...sobr('#2a1c12', 0.04, Y_CAB + 0.038), boca(Y_CAB - 0.042, 0.55), capsula(0.024, 0.15, -0.078, Y_CAB - 0.1, -0.03, ESC), capsula(0.024, 0.15, 0.078, Y_CAB - 0.1, -0.03, ESC), esfera(0.03, -0.078, Y_CAB - 0.205, -0.03, '#a8291c', 1, 0.7, 1, 6), esfera(0.03, 0.078, Y_CAB - 0.205, -0.03, '#a8291c', 1, 0.7, 1, 6)]); g.translate(0, 0.5 - Y_CAB, 0); g.scale(1.2, 1.2, 1.2); g.translate(0, Y_CAB - 0.5, 0); return g; })(),
     cabProfeta: juntar([...rosto(0.021, 0.86), esfera(0.022, -0.05, Y_CAB - 0.03, 0.06, '#7a5038', 0.7, 1.2, 0.4, 6), esfera(0.022, 0.05, Y_CAB - 0.03, 0.06, '#7a5038', 0.7, 1.2, 0.4, 6), ...olhos(Y_CAB + 0.008, 0.014), ...sobr('#2a2018', 0.2), esfera(0.075, 0, Y_CAB - 0.105, 0.03, '#2e241a', 0.95, 1.7, 0.72, 9), ...bigode('#2e241a'), esfera(0.09, 0, Y_CAB - 0.04, -0.045, '#2e241a', 1.0, 1.5, 0.7, 9)]),
   };
   const fuzil = (ponta) => {
@@ -67,7 +79,7 @@ function pecas() {
   };
   return {
     coxaE: coxa(-0.056), coxaD: coxa(0.056),
-    canelaBotaE: canelaBota(-0.056), canelaBotaD: canelaBota(0.056), canelaAlperE: canelaAlper(-0.056), canelaAlperD: canelaAlper(0.056),
+    canelaBotaE: canelaBota(-0.056), canelaBotaD: canelaBota(0.056), canelaAlperE: canelaAlper(-0.056), canelaAlperD: canelaAlper(0.056), canelaMeiaE: canelaMeia(-0.056), canelaMeiaD: canelaMeia(0.056),
     bracoE: braco(-OX), bracoD: braco(OX), anteFardaE: anteFarda(-OX), anteFardaD: anteFarda(OX), anteCamisaE: anteCamisa(-OX), anteCamisaD: anteCamisa(OX), maoE: mao(-OX), maoD: mao(OX),
     ...cabecas,
     // farda: túnica de abas, gola vermelha, duas fileiras de botões, cinto largo, correia cruzada e cartucheiras
@@ -94,7 +106,33 @@ function pecas() {
     troncoSaia: juntar([esfera(0.1, 0, 0.385, 0, B, 0.98, 1.0, 0.72, 10), cilindro(0.1, 0.19, 0.34, 0, 0.16, 0, B, 12), esfera(0.122, 0, 0.44, -0.01, '#d8cbb0', 1.05, 0.55, 0.85, 9)]),
     // bata comprida azul de Conselheiro, com corda na cintura (magro)
     troncoBata: juntar([esfera(0.112, 0, 0.38, 0, B, 0.82, 1.08, 0.66, 10), cilindro(0.1, 0.17, 0.3, 0, 0.17, 0, B, 12), cilindro(0.1, 0.1, 0.016, 0, 0.312, 0, '#b9a97c', 9), capsula(0.007, 0.13, 0.03, 0.235, 0.098, '#b9a97c')]),
+    // Cajamarca, 1532: couraça de aço sobre gibão; túnica inca (unku) com faixa de tocapu
+    troncoCouraca: juntar([esfera(0.112, 0, 0.385, 0, B, 1.02, 1.0, 0.72, 11), cilindro(0.105, 0.135, 0.13, 0, 0.25, 0, B, 11), esfera(0.116, 0, 0.395, 0.012, ACO, 1.0, 0.96, 0.72, 10), cilindro(0.052, 0.058, 0.03, 0, 0.495, 0, ACO, 9), cilindro(0.102, 0.106, 0.02, 0, 0.312, 0, COURO_E, 11), esfera(0.04, -0.112, 0.47, 0, ACO, 1.15, 0.7, 1.05, 7), esfera(0.04, 0.112, 0.47, 0, ACO, 1.15, 0.7, 1.05, 7)]),
+    troncoUnku: juntar([esfera(0.112, 0, 0.38, 0, B, 1.02, 1.04, 0.74, 10), cilindro(0.108, 0.155, 0.27, 0, 0.21, 0, B, 11), cilindro(0.118, 0.122, 0.05, 0, 0.3, 0, '#2a2018', 12),
+      ...[-0.09, -0.054, -0.018, 0.018, 0.054, 0.09].map((x, i) => caixa(0.034, 0.034, 0.012, x, 0.3, 0.11 - Math.abs(x) * 0.28, i % 2 ? '#c9a23a' : '#a8291c'))]),
+    // 1815: casaca curta com peito de cor, correias brancas cruzadas e barriga de calça clara
+    troncoCasaca: juntar([esfera(0.112, 0, 0.385, 0, B, 1.02, 1.0, 0.72, 11), cilindro(0.1, 0.112, 0.08, 0, 0.285, 0, B, 11), cilindro(0.05, 0.058, 0.03, 0, 0.495, 0, GOLA, 9), caixa(0.075, 0.17, 0.016, 0, 0.395, 0.08, PANO_CLARO),
+      capsula(0.011, 0.26, 0, 0.392, 0.082, '#f0ead8', 0, 0.62), capsula(0.011, 0.26, 0, 0.392, 0.082, '#f0ead8', 0, -0.62), caixa(0.03, 0.03, 0.012, 0, 0.392, 0.092, LATAO),
+      esfera(0.036, -0.112, 0.468, 0, GOLA, 1.15, 0.6, 1.05, 7), esfera(0.036, 0.112, 0.468, 0, GOLA, 1.15, 0.6, 1.05, 7), caixa(0.05, 0.2, 0.02, -0.05, 0.2, -0.08, B), caixa(0.05, 0.2, 0.02, 0.05, 0.2, -0.08, B)]),
+    // criança de escola: blusa, gola branca, saia até o joelho com barra de tocapu; mochila escolar com alças
+    troncoUniforme: juntar([esfera(0.1, 0, 0.385, 0, B, 0.92, 1.0, 0.7, 10), cilindro(0.046, 0.054, 0.03, 0, 0.495, 0, '#f4efe2', 9), cilindro(0.09, 0.16, 0.18, 0, 0.225, 0, '#27304e', 12), cilindro(0.091, 0.095, 0.022, 0, 0.318, 0, '#1a2036', 12),
+      ...[-0.11, -0.066, -0.022, 0.022, 0.066, 0.11].map((x, i) => caixa(0.04, 0.036, 0.012, x, 0.17, 0.152 - Math.abs(x) * 0.42, i % 2 ? '#c9a23a' : '#a8291c'))]),
+    mochilaEscolar: juntar([esfera(0.082, 0, 0.385, -0.112, B, 1.0, 1.25, 0.58, 10), esfera(0.052, 0, 0.335, -0.152, B, 1.05, 0.75, 0.5, 8), caixa(0.1, 0.008, 0.01, 0, 0.42, -0.156, ESC), capsula(0.0105, 0.13, -0.06, 0.41, 0.07, B), capsula(0.0105, 0.13, 0.06, 0.41, 0.07, B), caixa(0.03, 0.03, 0.02, 0, 0.48, -0.09, ESC)]),
+    // capote de campanha: abas até a canela, gola, abotoado na frente, costura atrás
+    troncoCapote: juntar([esfera(0.114, 0, 0.385, 0, B, 1.04, 1.02, 0.76, 11), cilindro(0.108, 0.138, 0.26, 0, 0.225, 0, B, 12), cilindro(0.058, 0.066, 0.05, 0, 0.495, 0, B, 9), esfera(0.04, -0.114, 0.468, 0, B, 1.15, 0.72, 1.05, 7), esfera(0.04, 0.114, 0.468, 0, B, 1.15, 0.72, 1.05, 7),
+      caixa(0.018, 0.34, 0.012, 0, 0.3, 0.1, '#17110b'), ...[0.34, 0.39, 0.44].flatMap((y) => [esfera(0.008, -0.03, y, 0.083, LATAO, 1, 1, 0.5, 4), esfera(0.008, 0.03, y, 0.083, LATAO, 1, 1, 0.5, 4)]), caixa(0.012, 0.15, 0.01, 0, 0.17, -0.126, '#17110b')]),
+    // mochila de 1815 vista de perto: caixa de couro, capote enrolado em cima, correias nos ombros, marmita e sabre curto do lado
+    mochilaLona: juntar([caixa(0.17, 0.15, 0.06, 0, 0.385, -0.105, B), caixa(0.178, 0.018, 0.066, 0, 0.42, -0.105, COURO_E), caixa(0.178, 0.018, 0.066, 0, 0.35, -0.105, COURO_E), cilindro(0.033, 0.033, 0.19, 0, 0.482, -0.098, '#857c68', 8, 0, Math.PI / 2), capsula(0.009, 0.15, -0.07, 0.42, 0.076, '#f0ead8'), capsula(0.009, 0.15, 0.07, 0.42, 0.076, '#f0ead8'), cilindro(0.026, 0.026, 0.05, -0.122, 0.285, 0.015, '#6d7359', 8), caixa(0.018, 0.2, 0.024, 0.122, 0.22, -0.03, COURO_E, 0, 0, -0.1)]),
     // chapéus (o branco pega a cor da instância)
+    morriao: (() => { const g = new THREE.SphereGeometry(0.17, 16, 7); g.scale(1, 0.1, 1.28); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i) / 0.218; p.setY(i, p.getY(i) + z * z * 0.09); } g.translate(0, Y_CAB + 0.066, 0); g.computeVertexNormals(); return juntar([pintar(g, ACO), esfera(0.086, 0, Y_CAB + 0.082, 0, ACO, 1, 0.92, 1.08, 10), caixa(0.012, 0.075, 0.17, 0, Y_CAB + 0.17, 0, ACO)]); })(),
+    llautu: juntar([cilindro(0.086, 0.086, 0.03, 0, Y_CAB + 0.05, 0, B, 11), esfera(0.08, 0, Y_CAB + 0.03, -0.012, ESC, 1, 0.9, 1, 9), caixa(0.05, 0.05, 0.012, 0, Y_CAB + 0.02, 0.088, '#b5281c')]),
+    mascapaicha: juntar([cilindro(0.088, 0.088, 0.036, 0, Y_CAB + 0.05, 0, '#c9a23a', 11), esfera(0.08, 0, Y_CAB + 0.03, -0.012, ESC, 1, 0.9, 1, 9), caixa(0.1, 0.075, 0.014, 0, Y_CAB - 0.015, 0.09, '#b5281c'), caixa(0.016, 0.1, 0.016, 0, Y_CAB + 0.115, 0.05, '#f1cf5e')]),
+    shako: juntar([cilindro(0.09, 0.08, 0.13, 0, Y_CAB + 0.115, -0.004, B, 11), esfera(0.08, 0, Y_CAB + 0.058, 0.06, ESC, 1, 0.12, 0.8, 7), caixa(0.05, 0.06, 0.012, 0, Y_CAB + 0.115, 0.088, LATAO), esfera(0.018, 0, Y_CAB + 0.2, 0.05, PANO_CLARO, 0.8, 1.6, 0.8, 6)]),
+    ursa: juntar([esfera(0.1, 0, Y_CAB + 0.13, -0.004, B, 1, 1.5, 1, 11), esfera(0.012, 0.09, Y_CAB + 0.17, 0.02, '#a8291c', 1, 3.4, 1, 5)]),
+    capaceteCrina: juntar([esfera(0.09, 0, Y_CAB + 0.08, 0, ACO, 1, 0.92, 1.05, 10), caixa(0.02, 0.05, 0.17, 0, Y_CAB + 0.17, -0.01, LATAO), esfera(0.03, 0, Y_CAB + 0.11, -0.13, ESC, 0.6, 2.3, 0.7, 6), esfera(0.08, 0, Y_CAB + 0.055, 0.06, ACO, 1, 0.13, 0.8, 7)]),
+    bicorne: juntar([meiaLua(), esfera(0.086, 0, Y_CAB + 0.06, 0, ESC, 1, 0.6, 1, 8), esfera(0.018, 0.07, Y_CAB + 0.14, 0.04, '#a8291c', 1, 1, 0.5, 5)]),
+    bicorneFrente: (() => { const g = meiaLua(); g.translate(0, -Y_CAB, 0); g.rotateY(Math.PI / 2); g.translate(0, Y_CAB, 0); return juntar([g, esfera(0.086, 0, Y_CAB + 0.06, 0, ESC, 1, 0.6, 1, 8)]); })(),
+    bicorneMarechal: juntar([meiaLua(1.04), esfera(0.086, 0, Y_CAB + 0.06, 0, ESC, 1, 0.6, 1, 8), esfera(0.012, 0, Y_CAB + 0.2, 0, '#f4efe2', 15, 1.2, 1.6, 6), caixa(0.012, 0.09, 0.012, 0.07, Y_CAB + 0.12, 0.05, LATAO)]),
     quepe: juntar([cilindro(0.08, 0.087, 0.085, 0, Y_CAB + 0.098, -0.008, B, 11, -0.14), esfera(0.08, 0, Y_CAB + 0.062, 0.06, ESC, 1, 0.14, 0.82, 7), cilindro(0.088, 0.088, 0.02, 0, Y_CAB + 0.058, 0, OCRE, 11), esfera(0.013, 0, Y_CAB + 0.092, 0.08, LATAO, 1, 1, 0.4, 5)]),
     quepeOficial: juntar([cilindro(0.083, 0.087, 0.095, 0, Y_CAB + 0.104, -0.01, B, 11, -0.16), esfera(0.08, 0, Y_CAB + 0.062, 0.06, ESC, 1, 0.14, 0.82, 7), cilindro(0.09, 0.09, 0.028, 0, Y_CAB + 0.06, 0, LATAO, 11), cilindro(0.082, 0.082, 0.008, 0, Y_CAB + 0.15, -0.016, LATAO, 11)]),
     // chapéu de couro de vaqueiro: aba larga virada para cima na frente, estrela costurada
@@ -117,6 +155,10 @@ function pecas() {
     // cruz alta da procissão: em pé na pose de cajado
     cruzAlta: (() => { const a = new THREE.CylinderGeometry(0.02, 0.022, 1.9, 6); a.translate(0, 0.55, 0); a.rotateX(1.25); a.translate(OX, MAO, 0.014); const t = new THREE.BoxGeometry(0.62, 0.05, 0.05); t.translate(0, 1.18, 0); t.rotateX(1.25); t.translate(OX, MAO, 0.014); return juntar([pintar(a, '#6a4524'), pintar(t, '#6a4524')]); })(),
     sabre: juntar([caixa(0.007, 0.42, 0.022, OX, MAO - 0.02, 0.22, ACO, Math.PI / 2 - 0.1), cilindro(0.03, 0.03, 0.01, OX, MAO - 0.012, 0.012, LATAO, 8, Math.PI / 2 - 0.1), cilindro(0.01, 0.01, 0.05, OX, MAO - 0.012, -0.012, COURO_E, 5, Math.PI / 2 - 0.1)]),
+    // arcabuz (longo, com pavio) e maça inca de cabeça de pedra em estrela
+    arcabuz: juntar([cilindro(0.015, 0.022, 0.17, OX, COTOVELO + 0.01, 0.012, MADEIRA, 6), cilindro(0.012, 0.012, 0.42, OX, COTOVELO - 0.24, 0.016, CANO, 6), esfera(0.012, OX, COTOVELO + 0.02, 0.05, '#ff7a30', 1, 1, 1, 4)]),
+    maca: juntar([caixa(0.015, 0.34, 0.015, OX, MAO - 0.02, 0.17, MADEIRA, Math.PI / 2 - 0.1), esfera(0.042, OX, MAO + 0.01, 0.34, '#8a8478', 1, 1, 1, 5)]),
+    lanca: (() => { const g = new THREE.CylinderGeometry(0.008, 0.011, 1.9, 5); g.translate(0, 0.42, 0); g.rotateX(1.3); g.translate(OX, MAO, 0.014); const p = new THREE.ConeGeometry(0.02, 0.1, 5); p.translate(0, 1.4, 0); p.rotateX(1.3); p.translate(OX, MAO, 0.014); return juntar([pintar(g, MADEIRA), pintar(p, ACO)]); })(),
     // cajado: em pé quando o antebraço está na pose "bastao"
     bastao: (() => { const g = new THREE.CylinderGeometry(0.012, 0.015, 1.05, 6); g.translate(0, 0.14, 0); g.rotateX(1.25); g.translate(OX, MAO, 0.014); return pintar(g, '#6a4c28'); })(),
     arco: (() => { const g = new THREE.TorusGeometry(0.22, 0.008, 4, 14, Math.PI * 0.9); g.rotateZ(Math.PI / 2 + Math.PI * 0.05); g.translate(-OX - 0.12, MAO, 0.004); return pintar(g, '#5a3c20'); })(),
@@ -133,7 +175,8 @@ export class Elenco {
     for (const m of membros) {
       const canela = m.canela || 'canelaBota', ante = m.ante || 'anteFarda';
       m._p = { coxaE: soma('coxaE'), coxaD: soma('coxaD'), canE: soma(canela + 'E'), canD: soma(canela + 'D'), braE: soma('bracoE'), braD: soma('bracoD'), antE: soma(ante + 'E'), antD: soma(ante + 'D'), maoE: soma('maoE'), maoD: soma('maoD'), tronco: soma(m.tronco), cab: soma(m.cabeca), chap: soma(m.chapeu) };
-      if (m.mochila) m._p.moch = soma('mochila');
+      m._moch = typeof m.mochila === 'string' ? m.mochila : 'mochila';
+      if (m.mochila) m._p.moch = soma(m._moch);
       if (m.arma) m._p.arma = soma(m.arma);
       m._can = canela; m._ant = ante;
     }
@@ -152,7 +195,7 @@ export class Elenco {
       pinta('coxaE', p.coxaE, co.calca); pinta('coxaD', p.coxaD, co.calca); pinta(m._can + 'E', p.canE, co.calca); pinta(m._can + 'D', p.canD, co.calca);
       pinta('bracoE', p.braE, co.roupa); pinta('bracoD', p.braD, co.roupa); pinta(m._ant + 'E', p.antE, co.roupa); pinta(m._ant + 'D', p.antD, co.roupa);
       pinta('maoE', p.maoE, co.pele); pinta('maoD', p.maoD, co.pele); pinta(m.tronco, p.tronco, co.roupa); pinta(m.cabeca, p.cab, co.pele); pinta(m.chapeu, p.chap, co.chapeu);
-      if (p.moch !== undefined) pinta('mochila', p.moch, co.mochila || '#7a5c3a');
+      if (p.moch !== undefined) pinta(m._moch, p.moch, co.mochila || '#7a5c3a');
       if (p.arma !== undefined) pinta(m.arma, p.arma, B);
     }
     for (const im of Object.values(this.malhas)) if (im.instanceColor) im.instanceColor.needsUpdate = true;
@@ -167,7 +210,7 @@ export class Elenco {
     this._pivo(Q, T, 0, QUADRIL, pE); M.coxaE.setMatrixAt(p.coxaE, Q); this._pivo(S, Q, 0, JOELHO, jE); M[m._can + 'E'].setMatrixAt(p.canE, S);
     this._pivo(Q, T, 0, QUADRIL, pD); M.coxaD.setMatrixAt(p.coxaD, Q); this._pivo(S, Q, 0, JOELHO, jD); M[m._can + 'D'].setMatrixAt(p.canD, S);
     const Tr = this._pivo(this.mTr, T, 0, QUADRIL, lean);
-    M[m.tronco].setMatrixAt(p.tronco, Tr); if (p.moch !== undefined) M.mochila.setMatrixAt(p.moch, Tr); M[m.cabeca].setMatrixAt(p.cab, Tr); M[m.chapeu].setMatrixAt(p.chap, Tr);
+    M[m.tronco].setMatrixAt(p.tronco, Tr); if (p.moch !== undefined) M[m._moch].setMatrixAt(p.moch, Tr); M[m.cabeca].setMatrixAt(p.cab, Tr); M[m.chapeu].setMatrixAt(p.chap, Tr);
     this._pivo(Q, Tr, -OX, OMBRO, bE); M.bracoE.setMatrixAt(p.braE, Q); this._pivo(S, Q, -OX, COTOVELO, cE); M[m._ant + 'E'].setMatrixAt(p.antE, S); M.maoE.setMatrixAt(p.maoE, S);
     if (m.arma === 'arco') M.arco.setMatrixAt(p.arma, S);
     this._pivo(Q, Tr, OX, OMBRO, bD); M.bracoD.setMatrixAt(p.braD, Q); this._pivo(S, Q, OX, COTOVELO, cD); M[m._ant + 'D'].setMatrixAt(p.antD, S); M.maoD.setMatrixAt(p.maoD, S);
@@ -177,7 +220,7 @@ export class Elenco {
     const p = m._p, M = this.malhas, O = this.oculto;
     m._vis = 0;
     M.coxaE.setMatrixAt(p.coxaE, O); M.coxaD.setMatrixAt(p.coxaD, O); M[m._can + 'E'].setMatrixAt(p.canE, O); M[m._can + 'D'].setMatrixAt(p.canD, O);
-    M[m.tronco].setMatrixAt(p.tronco, O); M[m.cabeca].setMatrixAt(p.cab, O); M[m.chapeu].setMatrixAt(p.chap, O); if (p.moch !== undefined) M.mochila.setMatrixAt(p.moch, O);
+    M[m.tronco].setMatrixAt(p.tronco, O); M[m.cabeca].setMatrixAt(p.cab, O); M[m.chapeu].setMatrixAt(p.chap, O); if (p.moch !== undefined) M[m._moch].setMatrixAt(p.moch, O);
     M.bracoE.setMatrixAt(p.braE, O); M.bracoD.setMatrixAt(p.braD, O); M[m._ant + 'E'].setMatrixAt(p.antE, O); M[m._ant + 'D'].setMatrixAt(p.antD, O); M.maoE.setMatrixAt(p.maoE, O); M.maoD.setMatrixAt(p.maoD, O);
     if (p.arma !== undefined) M[m.arma].setMatrixAt(p.arma, O);
   }
@@ -188,7 +231,7 @@ export class Elenco {
 const CABECAS = ['cab0', 'cab1', 'cab2', 'cab3', 'cab4', 'cab5', 'cab6', 'cab7', 'cab8'];
 export function vestir(def, escolha) {
   const tronco = Array.isArray(def.tronco) ? escolha(def.tronco) : (def.tronco || 'troncoFarda');
-  const farda = tronco === 'troncoFarda' || tronco === 'troncoOficial';
+  const farda = tronco === 'troncoFarda' || tronco === 'troncoOficial' || tronco === 'troncoCasaca' || tronco === 'troncoCouraca';
   if (tronco === 'troncoSaia') return { tronco, canela: 'canelaAlper', ante: 'anteCamisa', cabeca: 'cabMulher', chapeu: 'xale', mochila: false,
     cores: { roupa: escolha(def.vestido || ['#d9c6a0', '#c4a878', '#e6d7b6', '#b8956a', '#8c6a4a']), calca: escolha(def.pele), pele: escolha(def.pele), chapeu: escolha(def.xale || ['#ece2cc', '#d8cbb0', '#f2ead8', '#c8b898']), mochila: '#7a5c3a' } };
   return {

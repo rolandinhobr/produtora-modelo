@@ -46,6 +46,23 @@ def info(video):
     return {"fps": round(float(n) / float(d or 1), 3), "w": w, "h": h, "dur": float(j["format"]["duration"])}
 
 
+def copia_web(video, destino, i):
+    """A cópia leve (720p, MP4 com o índice no começo) que a página do site toca do nosso próprio servidor."""
+    os.makedirs(os.path.dirname(destino), exist_ok=True)
+    kbps = int(max(500, min(1500, 600 * 8 * 1000 / i["dur"] - 128)))  # teto de ~600 MB
+    curto = min(720, min(i["w"], i["h"]))
+    escala = f"scale={curto}:-2" if i["w"] < i["h"] else f"scale=-2:{curto}"
+    codec = ["-c:v", "h264_videotoolbox"] if sys.platform == "darwin" else ["-c:v", "libx264", "-preset", "veryfast"]
+    parcial = destino + ".parcial.mp4"
+    subprocess.run([ferramenta("ffmpeg"), "-hide_banner", "-loglevel", "error", "-y", "-i", video,
+                    "-map", "0:v:0", "-map", "0:a:0?", "-vf", f"{escala},format=yuv420p", *codec, "-profile:v", "high",
+                    "-b:v", f"{kbps}k", "-maxrate", f"{int(kbps * 1.5)}k", "-bufsize", f"{kbps * 3}k",
+                    "-g", str(round(i["fps"] * 2)), "-c:a", "aac", "-b:a", "128k", "-ac", "2",
+                    "-movflags", "+faststart", parcial], check=True)
+    os.replace(parcial, destino)
+    return destino
+
+
 def pasta_drive():
     raizes = sorted(glob.glob(os.path.expanduser("~/Library/CloudStorage/GoogleDrive-*/Meu Drive")) +
                     glob.glob(os.path.expanduser("~/Library/CloudStorage/GoogleDrive-*/My Drive")))
@@ -121,6 +138,8 @@ def main():
     subprocess.run(cmd, check=True)
     os.replace(os.path.join(pasta, "video.m3u8"), os.path.join(pasta, "video.txt"))
 
+    web = copia_web(video, os.path.join(saida, "web", f"video_{versao}.mp4"), i)
+
     # 3. link do Drive
     if copia:
         item = id_no_drive(copia)
@@ -145,7 +164,7 @@ def main():
     outras = sorted(d for d in os.listdir(saida) if os.path.isdir(os.path.join(saida, d)) and d != versao)
     print(json.dumps({"pagina": os.path.join(saida, "index.html"), "versao": versao, "arquivos": arquivos,
                       "n_arquivos": len(arquivos), "mb": round(mb, 1), "qualidade": f"{curto}p {int(kbps)} kbps",
-                      "pedaco_s": seg, "drive": drive_url, "copia_drive": copia, "outras_versoes": outras},
+                      "pedaco_s": seg, "copia_web": web, "drive": drive_url, "copia_drive": copia, "outras_versoes": outras},
                      ensure_ascii=False, indent=1))
 
 
